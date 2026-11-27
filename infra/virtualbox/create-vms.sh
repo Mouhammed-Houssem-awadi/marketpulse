@@ -24,8 +24,8 @@ if [[ -z "$IF_NAME" ]]; then
 fi
 ok "réseau host-only : $IF_NAME ($HOSTONLY_IP/24)"
 # VirtualBox >= 6.1.28 sous Linux : 10.10.0.0/24 doit être autorisé dans /etc/vbox/networks.conf
-if [[ -f /etc/vbox/networks.conf ]] && ! grep -q '10.10.0.0/24\|10.0.0.0/8' /etc/vbox/networks.conf; then
-    warn "ajouter la ligne '* 10.10.0.0/24' dans /etc/vbox/networks.conf (sudo), puis relancer"
+if [[ -f /etc/vbox/networks.conf ]] && ! grep -qF "$MP_LAN_CIDR" /etc/vbox/networks.conf; then
+    warn "ajouter la ligne '* $MP_LAN_CIDR' dans /etc/vbox/networks.conf (sudo), puis relancer"
 fi
 
 # --- 2. Les 4 VMs : nom, RAM (Mo) ---

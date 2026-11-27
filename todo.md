@@ -126,6 +126,6 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
 
 ## Décisions et points à vérifier
 
-- [ ] Aligner le port SSH partout (2222 dans la section ASR du document, mais 22 dans le tableau des ports UFW du document)
+- [x] Aligner le port SSH partout (2222 dans la section ASR du document, mais 22 dans le tableau des ports UFW du document)
 - [ ] Vérifier que la page Grafana est joignable via Nginx sur vm-web (proxy vers `vm-ops:3000`)
 - [ ] Si le PC manque de RAM : fusionner `vm-web` et `vm-ops` (3 VMs)

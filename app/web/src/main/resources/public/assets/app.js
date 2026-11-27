@@ -106,6 +106,10 @@
     setBadge('finnhub', c.online ? c.finnhubConnected : null,
       'Finnhub : ' + (!c.online ? '?' : c.finnhubConnected ? 'connecté' : 'déconnecté'));
     if (st.compute) setBadge('compute', st.compute.available, 'Calcul : ' + (st.compute.available ? 'OK' : 'indisponible'));
+    if (st.network) {
+      $('tick-group').textContent = st.network.ticks;
+      $('collector').title = 'État du collecteur (heartbeats ' + st.network.heartbeats + ', hors ligne après ' + (c.timeoutMs / 1000) + ' s)';
+    }
     $('lost').textContent = st.flow.lost;
     $('received').textContent = st.flow.received;
   }

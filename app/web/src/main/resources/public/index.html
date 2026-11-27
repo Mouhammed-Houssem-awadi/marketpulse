@@ -10,7 +10,7 @@
 <header class="topbar">
   <div class="brand">MarketPulse <span class="muted">dashboard admin</span></div>
   <div class="badges">
-    <span id="collector" class="badge badge-unknown" title="État du collecteur (heartbeats 239.1.1.2:5001)">
+    <span id="collector" class="badge badge-unknown" title="État du collecteur (heartbeats multicast)">
       <span class="dot"></span><span id="collector-text">Collecteur : ?</span>
     </span>
     <span id="finnhub" class="badge badge-unknown" title="WebSocket Finnhub côté collecteur">Finnhub : ?</span>
@@ -24,7 +24,7 @@
 
 <main>
   <section>
-    <h2>Prix en temps réel <span class="muted small">(UDP multicast 239.1.1.1:5000, 1 point/s)</span></h2>
+    <h2>Prix en temps réel <span class="muted small">(UDP multicast <span id="tick-group">…</span>, 1 point/s)</span></h2>
     <div id="charts" class="grid9"></div>
   </section>
 

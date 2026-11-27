@@ -59,6 +59,22 @@ HOSTS
 step_network() {
     log "== 2. IP fixe $MP_VM_IP sur $MP_MCAST_IFACE (netplan)"
     ip link show "$MP_MCAST_IFACE" >/dev/null 2>&1 || die "interface $MP_MCAST_IFACE absente (carte host-only ?)"
+    # Si l'installeur a déjà configuré l'interface (50-cloud-init.yaml), on l'y retire : une seule définition
+    python3 - "$MP_MCAST_IFACE" <<'PY'
+import glob, os, sys, yaml
+iface = sys.argv[1]
+for f in glob.glob("/etc/netplan/*.yaml"):
+    if os.path.basename(f) == "60-marketpulse-hostonly.yaml":
+        continue
+    with open(f) as fh:
+        doc = yaml.safe_load(fh) or {}
+    eth = (doc.get("network") or {}).get("ethernets") or {}
+    if iface in eth:
+        del eth[iface]
+        with open(f, "w") as fh:
+            yaml.safe_dump(doc, fh, default_flow_style=False)
+        print(f"{iface} retiré de {f}")
+PY
     render_to "$INFRA/netplan/60-marketpulse-hostonly.yaml" /etc/netplan/60-marketpulse-hostonly.yaml 600
     netplan generate && netplan apply
     ok "réseau : $(ip -4 -o addr show dev "$MP_MCAST_IFACE" | awk '{print $4}')"
@@ -82,16 +98,21 @@ step_user() {
     ok "utilisateur et dossiers prêts"
 }
 
-# Crée /etc/marketpulse/<nom>.env depuis l'exemple s'il n'existe pas (600, propriétaire marketpulse)
+# Crée /etc/marketpulse/<nom>.env depuis l'exemple s'il n'existe pas (600, propriétaire marketpulse).
+# 3e argument « soft » : renvoie 1 au lieu d'arrêter le script si des valeurs CHANGE_ME restent.
 ensure_env() {
     local name="$1" dst="/etc/marketpulse/$1.env"
-    local owner="${2:-marketpulse}"
+    local owner="${2:-marketpulse}" soft="${3:-}"
     if [[ ! -f "$dst" ]]; then
         install -m 600 -o "$owner" -g "$owner" "$INFRA/env/$name.env.example" "$dst"
     fi
     chown "$owner:$owner" "$dst"
     chmod 600 "$dst"
     if grep -q 'CHANGE_ME' "$dst"; then
+        if [[ "$soft" == soft ]]; then
+            warn "$dst contient encore CHANGE_ME : étape sautée (l'éditer puis relancer provision.sh)"
+            return 1
+        fi
         die "$dst contient des valeurs factices CHANGE_ME : l'éditer (sudo nano $dst) puis relancer provision.sh"
     fi
     if grep -q "'" "$dst"; then
@@ -102,7 +123,7 @@ ensure_env() {
 # ----------------------------------------------------------------------------- 4. SSH durci
 step_ssh() {
     [[ $HARDEN_SSH -eq 1 ]] || { warn "durcissement SSH sauté (--no-ssh-hardening)"; return; }
-    log "== 4. SSH durci : port $MP_SSH_PORT, clés uniquement, AllowUsers"
+    log "== 7. SSH durci : port $MP_SSH_PORT, clés uniquement, AllowUsers"
     local home keys
     home="$(getent passwd "$MP_ADMIN_SSH_USER" | cut -d: -f6)"
     keys="$home/.ssh/authorized_keys"
@@ -128,7 +149,7 @@ step_ssh() {
 
 # ----------------------------------------------------------------------------- 5. rôles (complétés tâche par tâche)
 step_role() {
-    log "== 5. rôle $ROLE"
+    log "== 4. rôle $ROLE"
     case "$ROLE" in
         collect) role_collect ;;
         compute) role_compute ;;
@@ -223,7 +244,7 @@ install_activemq() {
 install_mail() {
     # mailutils (commande mail) -> msmtp (sendmail léger) -> relais SMTP Gmail (mot de passe d'application)
     apt_install mailutils msmtp msmtp-mta
-    ensure_env mail root
+    ensure_env mail root soft || return 0
     local f=/etc/marketpulse/mail.env
     umask 077
     cat > /etc/msmtprc <<MSMTP
@@ -320,7 +341,7 @@ role_ops() {
 
 # ----------------------------------------------------------------------------- 8. logs, cron, sauvegardes
 step_logs() {
-    log "== 8. Rsyslog, logrotate, cron"
+    log "== 5. Rsyslog, logrotate, cron"
     if [[ "$ROLE" == ops ]]; then
         install -d -m 750 -o syslog -g adm /var/log/remote
         # profil AppArmor de rsyslogd (s'il est actif) : autoriser l'écriture dans /var/log/remote
@@ -350,7 +371,7 @@ step_logs() {
 step_backup() {
     case "$ROLE" in
         compute)
-            log "== 9. clé SSH de sauvegarde (vm-compute -> vm-ops)"
+            log "== 6. clé SSH de sauvegarde (vm-compute -> vm-ops)"
             install -d -m 700 /root/.ssh
             [[ -f /root/.ssh/mp_backup_ed25519 ]] || \
                 ssh-keygen -q -t ed25519 -N '' -C "mp-backup@$VM_NAME" -f /root/.ssh/mp_backup_ed25519
@@ -358,7 +379,7 @@ step_backup() {
             ok "clé publique à autoriser sur vm-ops (scripts/backup-keys.sh depuis le poste d'admin)"
             ;;
         ops)
-            log "== 9. dépôt de sauvegardes $MP_BACKUP_DIR (utilisateur $MP_BACKUP_SSH_USER)"
+            log "== 6. dépôt de sauvegardes $MP_BACKUP_DIR (utilisateur $MP_BACKUP_SSH_USER)"
             if ! id "$MP_BACKUP_SSH_USER" >/dev/null 2>&1; then
                 # shell nécessaire pour exécuter la commande forcée rrsync ; mot de passe verrouillé
                 useradd --create-home --shell /bin/sh "$MP_BACKUP_SSH_USER"
@@ -374,7 +395,7 @@ step_backup() {
 
 # ----------------------------------------------------------------------------- 7. Fail2ban
 step_fail2ban() {
-    log "== 7. Fail2ban (sshd sur toutes les VMs, nginx-http-auth sur vm-web)"
+    log "== 9. Fail2ban (sshd sur toutes les VMs, nginx-http-auth sur vm-web)"
     export MP_F2B_NGINX_ENABLED=false
     [[ "$ROLE" == web ]] && MP_F2B_NGINX_ENABLED=true
     render_to "$INFRA/fail2ban/jail.local" /etc/fail2ban/jail.local 644
@@ -387,7 +408,7 @@ step_fail2ban() {
 
 # ----------------------------------------------------------------------------- 6. pare-feu
 step_firewall() {
-    log "== 6. pare-feu UFW (rules-$ROLE.sh)"
+    log "== 8. pare-feu UFW (rules-$ROLE.sh)"
     bash "$INFRA/ufw/rules-$ROLE.sh"
 }
 

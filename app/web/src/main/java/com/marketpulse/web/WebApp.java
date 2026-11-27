@@ -133,6 +133,8 @@ public class WebApp implements AutoCloseable {
         compute.put("available", analytics != null && analytics.available());
         compute.put("jms", alerts != null && alerts.connected());
         s.put("compute", compute);
+        s.put("network", Map.of("ticks", NetConfig.tickGroup() + ":" + NetConfig.tickPort(),
+                "heartbeats", NetConfig.heartbeatGroup() + ":" + NetConfig.heartbeatPort()));
         s.put("clients", broadcaster.clientCount());
         s.put("serverTime", System.currentTimeMillis());
         return s;

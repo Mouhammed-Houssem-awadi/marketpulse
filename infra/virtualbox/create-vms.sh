@@ -9,8 +9,16 @@ set -euo pipefail
 load_network_conf
 
 ISO="${1:-}"
-[[ -n "$ISO" && -r "$ISO" ]] || die "usage : $0 <iso Ubuntu Server 24.04>"
-command -v VBoxManage >/dev/null || die "VBoxManage introuvable : installer VirtualBox"
+if [[ -z "$ISO" || ! -r "$ISO" ]]; then
+    cat >&2 <<'AIDE'
+usage : ./create-vms.sh <chemin de l'ISO Ubuntu Server 24.04>
+ISO officielle (≈ 3 Go) :
+  wget -P ~/Téléchargements https://releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso
+  (vérifier : cd ~/Téléchargements && wget -qO- https://releases.ubuntu.com/24.04/SHA256SUMS | grep live-server | sha256sum -c --ignore-missing)
+AIDE
+    die "ISO absente ou illisible : '${ISO}'"
+fi
+command -v VBoxManage >/dev/null || die "VBoxManage introuvable : sudo apt install virtualbox && sudo usermod -aG vboxusers \$USER (puis se reconnecter)"
 
 HOSTONLY_IP="$MP_GATEWAY_HOST"   # IP de l'hôte sur le réseau host-only (10.10.0.1)
 VM_DIR="${VM_DIR:-$HOME/VirtualBox VMs}"

@@ -1,0 +1,28 @@
+# =============================================================================
+# Fail2ban MarketPulse (modèle rendu par provision.sh -> /etc/fail2ban/jail.local)
+# Bannissement 10 min après 5 échecs en 10 min. Le ban passe par UFW (visible dans `ufw status`).
+# =============================================================================
+[DEFAULT]
+bantime  = 10m
+findtime = 10m
+maxretry = 5
+banaction = ufw
+banaction_allports = ufw
+ignoreip = 127.0.0.1/8 ::1
+
+# Brute-force SSH (port durci). backend systemd : lit directement le journal de sshd.
+[sshd]
+enabled  = true
+port     = ${MP_SSH_PORT}
+backend  = systemd
+mode     = aggressive
+
+# Brute-force du login du dashboard. Le login est un formulaire Javalin (pas l'auth_basic de Nginx) :
+# le filtre standard ne le verrait pas, on utilise donc le filtre marketpulse-login qui repère
+# les « POST /login ... 401 » du journal d'accès Nginx. Activé seulement sur vm-web.
+[nginx-http-auth]
+enabled  = ${MP_F2B_NGINX_ENABLED}
+port     = http,https
+filter   = marketpulse-login
+logpath  = /var/log/nginx/marketpulse_access.log
+backend  = auto

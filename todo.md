@@ -92,11 +92,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Grafana 3000 ouvert uniquement depuis vm-web
   - Livrable : `ufw status numbered` conforme au tableau des ports
 
-- [ ] **12. Nginx HTTPS + Fail2ban** (dépend de : 3, 11)
-  - [ ] Certificat auto-signé OpenSSL
-  - [ ] Nginx : `/` vers le dashboard (WebSocket proxifié), `/grafana` vers vm-ops, redirection 80 vers 443 (301)
-  - [ ] Fail2ban : jails `sshd` et `nginx-http-auth`, bannissement 10 min après 5 échecs
-  - [ ] Nom `marketpulse.local` dans le fichier hosts du poste de démo
+- [x] **12. Nginx HTTPS + Fail2ban** (dépend de : 3, 11)
+  - [x] Certificat auto-signé OpenSSL
+  - [x] Nginx : `/` vers le dashboard (WebSocket proxifié), `/grafana` vers vm-ops, redirection 80 vers 443 (301)
+  - [x] Fail2ban : jails `sshd` et `nginx-http-auth`, bannissement 10 min après 5 échecs
+  - [x] Nom `marketpulse.local` dans le fichier hosts du poste de démo
   - Livrable : cadenas, 301 sur http, IP bannie après `hydra`
 
 - [ ] **13. `backup.sh`, `restore.sh`, logrotate, Rsyslog central** (dépend de : 10)

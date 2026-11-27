@@ -38,8 +38,8 @@ apt_install() {
 step_base() {
     log "== 1. paquets de base, nom d'hôte, /etc/hosts"
     apt-get update -qq
-    apt_install ca-certificates curl gnupg gettext-base rsync python3 ufw fail2ban rsyslog logrotate \
-        prometheus-node-exporter openssh-server cron tzdata
+    apt_install ca-certificates curl gnupg gettext-base rsync python3 ufw fail2ban python3-systemd rsyslog \
+        logrotate prometheus-node-exporter openssh-server cron tzdata iproute2
     timedatectl set-timezone Africa/Tunis || true
     hostnamectl set-hostname "$VM_NAME"
     # bloc géré dans /etc/hosts (remplacé à chaque exécution)
@@ -77,6 +77,8 @@ step_user() {
     install -d -m 755 /opt/marketpulse/scripts/lib /opt/marketpulse/infra
     install -m 755 "$INFRA"/scripts/*.sh /opt/marketpulse/scripts/
     install -m 644 "$INFRA"/scripts/lib/common.sh /opt/marketpulse/scripts/lib/common.sh
+    # copie de référence de l'infra (configs, règles UFW...) sans aucun secret
+    rsync -a --delete --exclude '*.env' "$INFRA/" /opt/marketpulse/infra/
     ok "utilisateur et dossiers prêts"
 }
 
@@ -226,13 +228,40 @@ role_compute() {
     install_unit mp-compute compute.jar
 }
 
+install_nginx() {
+    apt_install nginx openssl
+    bash "$INFRA/nginx/gen-cert.sh"
+    rm -f /etc/nginx/sites-enabled/default
+    render_to "$INFRA/nginx/marketpulse.conf" /etc/nginx/sites-available/marketpulse.conf 644
+    ln -sfn /etc/nginx/sites-available/marketpulse.conf /etc/nginx/sites-enabled/marketpulse.conf
+    touch /var/log/nginx/marketpulse_access.log   # Fail2ban exige que le fichier existe
+    nginx -t
+    systemctl enable nginx >/dev/null 2>&1
+    systemctl reload-or-restart nginx
+    ok "Nginx HTTPS : https://$MP_DOMAIN (racine à importer dans le navigateur : /etc/ssl/marketpulse/ca.crt)"
+}
+
 role_web() {
     install_java
     ensure_env web
     install_unit mp-web web.jar
+    install_nginx
 }
 
 role_ops() { :; }
+
+# ----------------------------------------------------------------------------- 7. Fail2ban
+step_fail2ban() {
+    log "== 7. Fail2ban (sshd sur toutes les VMs, nginx-http-auth sur vm-web)"
+    export MP_F2B_NGINX_ENABLED=false
+    [[ "$ROLE" == web ]] && MP_F2B_NGINX_ENABLED=true
+    render_to "$INFRA/fail2ban/jail.local" /etc/fail2ban/jail.local 644
+    install -m 644 "$INFRA/fail2ban/filter.d/marketpulse-login.conf" /etc/fail2ban/filter.d/marketpulse-login.conf
+    fail2ban-client -t >/dev/null || die "configuration Fail2ban invalide"
+    systemctl enable fail2ban >/dev/null 2>&1
+    systemctl restart fail2ban
+    ok "Fail2ban actif : $(fail2ban-client status | grep 'Jail list' | cut -d: -f2)"
+}
 
 # ----------------------------------------------------------------------------- 6. pare-feu
 step_firewall() {
@@ -248,4 +277,5 @@ step_user
 step_role
 step_ssh
 step_firewall
+step_fail2ban
 ok "$VM_NAME provisionnée. Journal : relancer ce script est sans danger (idempotent)."

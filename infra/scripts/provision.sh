@@ -250,6 +250,60 @@ role_web() {
 
 role_ops() { :; }
 
+# ----------------------------------------------------------------------------- 8. logs, cron, sauvegardes
+step_logs() {
+    log "== 8. Rsyslog, logrotate, cron"
+    if [[ "$ROLE" == ops ]]; then
+        install -d -m 750 -o syslog -g adm /var/log/remote
+        # profil AppArmor de rsyslogd (s'il est actif) : autoriser l'écriture dans /var/log/remote
+        if [[ -f /etc/apparmor.d/usr.sbin.rsyslogd ]]; then
+            install -d /etc/apparmor.d/local
+            grep -q '/var/log/remote' /etc/apparmor.d/local/usr.sbin.rsyslogd 2>/dev/null || \
+                printf '/var/log/remote/ rw,\n/var/log/remote/** rw,\n' >> /etc/apparmor.d/local/usr.sbin.rsyslogd
+            apparmor_parser -r /etc/apparmor.d/usr.sbin.rsyslogd 2>/dev/null || true
+        fi
+        render_to "$INFRA/rsyslog/server.conf" /etc/rsyslog.d/10-marketpulse-server.conf 644
+        rm -f /etc/rsyslog.d/90-marketpulse-client.conf
+    else
+        render_to "$INFRA/rsyslog/client.conf" /etc/rsyslog.d/90-marketpulse-client.conf 644
+    fi
+    rsyslogd -N1 >/dev/null 2>&1 || die "configuration rsyslog invalide"
+    systemctl restart rsyslog
+    install -m 644 "$INFRA/logrotate/marketpulse" /etc/logrotate.d/marketpulse
+    logrotate -d /etc/logrotate.d/marketpulse >/dev/null 2>&1 || warn "logrotate -d signale un problème"
+    if [[ "$ROLE" == compute ]]; then
+        install -m 644 "$INFRA/cron/marketpulse-compute" /etc/cron.d/marketpulse
+    else
+        install -m 644 "$INFRA/cron/marketpulse-healthcheck" /etc/cron.d/marketpulse
+    fi
+    ok "logs centralisés vers $MP_OPS_NAME:$MP_SYSLOG_PORT, cron installé"
+}
+
+step_backup() {
+    case "$ROLE" in
+        compute)
+            log "== 9. clé SSH de sauvegarde (vm-compute -> vm-ops)"
+            install -d -m 700 /root/.ssh
+            [[ -f /root/.ssh/mp_backup_ed25519 ]] || \
+                ssh-keygen -q -t ed25519 -N '' -C "mp-backup@$VM_NAME" -f /root/.ssh/mp_backup_ed25519
+            install -d -m 700 /var/backups/marketpulse
+            ok "clé publique à autoriser sur vm-ops (scripts/backup-keys.sh depuis le poste d'admin)"
+            ;;
+        ops)
+            log "== 9. dépôt de sauvegardes $MP_BACKUP_DIR (utilisateur $MP_BACKUP_SSH_USER)"
+            if ! id "$MP_BACKUP_SSH_USER" >/dev/null 2>&1; then
+                # shell nécessaire pour exécuter la commande forcée rrsync ; mot de passe verrouillé
+                useradd --create-home --shell /bin/sh "$MP_BACKUP_SSH_USER"
+                passwd -l "$MP_BACKUP_SSH_USER" >/dev/null
+            fi
+            install -d -m 750 -o root -g "$MP_BACKUP_SSH_USER" "$MP_BACKUP_DIR"
+            install -d -m 700 -o "$MP_BACKUP_SSH_USER" -g "$MP_BACKUP_SSH_USER" "$MP_BACKUP_DIR/$MP_COMPUTE_NAME"
+            [[ -x /usr/bin/rrsync ]] || die "/usr/bin/rrsync absent (paquet rsync)"
+            ok "dépôt prêt"
+            ;;
+    esac
+}
+
 # ----------------------------------------------------------------------------- 7. Fail2ban
 step_fail2ban() {
     log "== 7. Fail2ban (sshd sur toutes les VMs, nginx-http-auth sur vm-web)"
@@ -275,6 +329,8 @@ step_base
 step_network
 step_user
 step_role
+step_logs
+step_backup
 step_ssh
 step_firewall
 step_fail2ban

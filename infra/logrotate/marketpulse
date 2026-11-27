@@ -1,0 +1,29 @@
+# /etc/logrotate.d/marketpulse : rotation quotidienne compressée.
+# Logs centralisés (vm-ops) : un fichier par machine.
+/var/log/remote/*.log {
+    # /var/log est inscriptible par le groupe syslog sous Ubuntu : logrotate exige « su »
+    su syslog adm
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 syslog adm
+    sharedscripts
+    postrotate
+        /usr/lib/rsyslog/rsyslog-rotate
+    endscript
+}
+
+# Journaux des tâches cron MarketPulse (toutes les VMs)
+/var/log/mp-backup.log /var/log/mp-healthcheck.log /var/log/mp-report.log {
+    su root adm
+    daily
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 root adm
+}

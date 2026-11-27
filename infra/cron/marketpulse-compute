@@ -1,0 +1,7 @@
+# /etc/cron.d/marketpulse sur vm-compute (installé par provision.sh). Heure locale : Africa/Tunis.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# m  h  jdm mois jds  utilisateur commande
+0    2  *   *    *    root  /opt/marketpulse/scripts/backup.sh >> /var/log/mp-backup.log 2>&1
+*/5  *  *   *    *    root  /opt/marketpulse/scripts/healthcheck.sh >> /var/log/mp-healthcheck.log 2>&1
+0    18 *   *    1-5  root  /opt/marketpulse/scripts/daily-report.sh >> /var/log/mp-report.log 2>&1

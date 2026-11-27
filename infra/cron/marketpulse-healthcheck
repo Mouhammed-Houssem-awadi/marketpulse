@@ -1,0 +1,4 @@
+# /etc/cron.d/marketpulse sur vm-collect, vm-web et vm-ops : contrôle de santé toutes les 5 min.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+*/5  *  *   *    *    root  /opt/marketpulse/scripts/healthcheck.sh >> /var/log/mp-healthcheck.log 2>&1

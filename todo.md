@@ -99,12 +99,12 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Nom `marketpulse.local` dans le fichier hosts du poste de démo
   - Livrable : cadenas, 301 sur http, IP bannie après `hydra`
 
-- [ ] **13. `backup.sh`, `restore.sh`, logrotate, Rsyslog central** (dépend de : 10)
-  - [ ] `backup.sh` : `pg_dump` + `tar` de `/etc` et des configs, `rsync` sur SSH vers vm-ops, rotation sur 7 jours
-  - [ ] `restore.sh` interactif : choix d'une date, restauration de la base
-  - [ ] Cron 02:00 sur vm-compute
-  - [ ] Rsyslog : clients sur chaque VM vers `vm-ops:514`, un fichier par machine
-  - [ ] `logrotate` quotidien compressé
+- [x] **13. `backup.sh`, `restore.sh`, logrotate, Rsyslog central** (dépend de : 10)
+  - [x] `backup.sh` : `pg_dump` + `tar` de `/etc` et des configs, `rsync` sur SSH vers vm-ops, rotation sur 7 jours
+  - [x] `restore.sh` interactif : choix d'une date, restauration de la base
+  - [x] Cron 02:00 sur vm-compute
+  - [x] Rsyslog : clients sur chaque VM vers `vm-ops:514`, un fichier par machine
+  - [x] `logrotate` quotidien compressé
   - Livrable : restauration d'une sauvegarde, logs des 4 VMs visibles sur vm-ops
 
 - [ ] **14. Prometheus + Grafana, `healthcheck.sh`, `daily-report.sh`** (dépend de : 10)

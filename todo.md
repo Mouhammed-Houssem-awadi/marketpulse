@@ -22,11 +22,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Interfaces RMI `MarketAnalytics` et `TradingService`
   - Livrable : trame TICK encodée et décodée en test unitaire
 
-- [ ] **2. Collecteur Finnhub vers UDP Multicast + heartbeats** (dépend de : 1)
-  - [ ] `FinnhubSource` : WebSocket `java.net.http`, abonnement aux 9 symboles, gestion de la reconnexion
-  - [ ] `MulticastPublisher` sur `239.1.1.1:5000` avec numéro de séquence
-  - [ ] `HeartbeatEmitter` sur `239.1.1.2:5001` toutes les 2 s
-  - [ ] `CollectorMain` : clé Finnhub lue depuis l'environnement (jamais dans le code)
+- [x] **2. Collecteur Finnhub vers UDP Multicast + heartbeats** (dépend de : 1)
+  - [x] `FinnhubSource` : WebSocket `java.net.http`, abonnement aux 9 symboles, gestion de la reconnexion
+  - [x] `MulticastPublisher` sur `239.1.1.1:5000` avec numéro de séquence
+  - [x] `HeartbeatEmitter` sur `239.1.1.2:5001` toutes les 2 s
+  - [x] `CollectorMain` : clé Finnhub lue depuis l'environnement (jamais dans le code)
   - Livrable : ticks visibles sur `239.1.1.1:5000`
 
 - [ ] **3. Web Gateway + Chart.js** (dépend de : 2)

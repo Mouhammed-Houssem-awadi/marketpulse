@@ -31,3 +31,6 @@
 - Client RMI du web : sockets avec délai de 3 s (`RMISocketFactory`) ; stubs oubliés après une erreur puis nouveau lookup ; HTTP 503 si vm-compute est injoignable ; sonde toutes les 5 s pour le badge « Calcul ».
 - Le web a son propre petit abonné JMS (`AlertListener`) : pas de dépendance d'exécution du module web vers compute.
 - Test d'intégration local (`FullIntegrationTest`, lancé par `mvn test`) : collecteur fake + vm-compute + broker ActiveMQ TCP embarqué + vm-web dans une JVM ; vérifie login, flux, RMI, alerte JMS, ordre, panne de compute, panne du collecteur (< 6,5 s).
+- Outil `com.marketpulse.common.tools.MulticastProbe` (présent dans chaque JAR) : débit, pertes, latence du flux ; sert au test de charge et au test multicast entre VMs.
+- Plan d'adressage côté infra : `infra/env/network.conf` (format `VAR=valeur` compatible bash ET systemd EnvironmentFile, mêmes noms que NetConfig) ; les configs avec IP/ports sont des modèles rendus par `envsubst` limité aux variables `MP_*`.
+- Tests de panne sur VMs automatisés : `infra/scripts/test-panne-collecteur.sh` (kill -9 via `systemctl kill --signal=SIGKILL`) et `test-panne-compute.sh`.

@@ -58,11 +58,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Page de login pour l'admin
   - Livrable : parcours applicatif complet de la démo
 
-- [ ] **7. Tests de charge et de panne, rapport partie SR** (dépend de : 6)
-  - [ ] Test de charge sur le flux multicast
-  - [ ] Test de panne : `kill -9` du collecteur, mesure du délai de détection (< 6 s)
-  - [ ] Test : coupure de vm-compute, le flux et le dashboard continuent
-  - [ ] Rédiger la partie SR du rapport
+- [x] **7. Tests de charge et de panne, rapport partie SR** (dépend de : 6)
+  - [x] Test de charge sur le flux multicast
+  - [x] Test de panne : `kill -9` du collecteur, mesure du délai de détection (< 6 s)
+  - [x] Test : coupure de vm-compute, le flux et le dashboard continuent
+  - [x] Rédiger la partie SR du rapport
   - Livrable : rapport SR rédigé, panne du collecteur testée
 
 ## Lane B : Infra / Administration Linux

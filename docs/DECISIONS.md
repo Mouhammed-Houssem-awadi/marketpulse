@@ -15,3 +15,9 @@
 - Les pages HTML sont servies par des routes Javalin (protégeables par le login) ; seuls `/assets/*` (JS, CSS, Chart.js) sont des fichiers statiques publics.
 - Les symboles sont fournis au navigateur par `/api/symbols` (pas de recopie de la liste dans le JS).
 - Couleurs du dashboard : une seule teinte (bleu) pour les 9 petites courbes (small multiples, pas de légende), vert/rouge réservés aux variations et aux états, thème clair/sombre selon le système.
+- TickStore : deux anneaux par symbole sous le même verrou lecture/écriture : trades bruts (5000, moyenne mobile / volatilité) et un prix par seconde sur 1 h (corrélations). La séance (variation du jour) commence au premier tick du jour, date de New York.
+- Corrélation = Pearson des rendements log rééchantillonnés en intervalles de 5 s (report du dernier prix) : nécessaire car deux symboles ne tradent jamais au même instant. Fenêtre du dashboard : 120 intervalles = 10 min.
+- Volatilité = écart-type d'échantillon des rendements log tick à tick, en %. Les calculs renvoient NaN s'il n'y a pas assez de données ; symbole inconnu = IllegalArgumentException propagée par RMI.
+- `topMovers(n)` : les n plus fortes hausses puis les n plus fortes baisses (tout si ≤ 2n symboles) ; ajout de `lastPrices()` à MarketAnalytics, et de `listAlerts()` / `listOrders()` à TradingService pour le dashboard.
+- Objets RMI exportés par `UnicastRemoteObject.exportObject(impl, 1100)` (pas d'héritage) ; `java.rmi.server.hostname` = `MP_COMPUTE_HOST` si non fourni.
+- PgWriter : file asynchrone + écriture par lots chaque seconde ; base indisponible = éléments abandonnés et comptés, reconnexion toutes les 10 s (le temps réel ne dépend jamais de la base). Schéma créé par l'application (`CREATE TABLE IF NOT EXISTS`). `MP_DB_URL=none` désactive la base pour les tests.

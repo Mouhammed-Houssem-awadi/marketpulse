@@ -36,12 +36,12 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Écoute des heartbeats : afficher l'état du collecteur (en ligne / hors ligne après 6 s)
   - Livrable : les 9 courbes bougent dans le navigateur
 
-- [ ] **4. TickStore, PostgreSQL, serveur RMI `MarketAnalytics`** (dépend de : 2)
-  - [ ] `TickStore` : buffers circulaires thread-safe (`ConcurrentHashMap` + verrous par symbole)
-  - [ ] Abonné multicast dans `ComputeMain`
-  - [ ] `PgWriter` : historique des ticks en base
-  - [ ] `MarketAnalyticsImpl` : moyenne mobile, volatilité, corrélation, performance par secteur, top hausses/baisses
-  - [ ] Registry RMI 1099, objets exportés sur 1100
+- [x] **4. TickStore, PostgreSQL, serveur RMI `MarketAnalytics`** (dépend de : 2)
+  - [x] `TickStore` : buffers circulaires thread-safe (`ConcurrentHashMap` + verrous par symbole)
+  - [x] Abonné multicast dans `ComputeMain`
+  - [x] `PgWriter` : historique des ticks en base
+  - [x] `MarketAnalyticsImpl` : moyenne mobile, volatilité, corrélation, performance par secteur, top hausses/baisses
+  - [x] Registry RMI 1099, objets exportés sur 1100
   - Livrable : moyenne mobile, volatilité et corrélation appelées à distance
 
 - [ ] **5. `TradingService` RMI + ActiveMQ (alertes, ordres simulés)** (dépend de : 4)

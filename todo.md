@@ -9,17 +9,17 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
 ## Avant de commencer
 
 - [ ] Créer le compte Finnhub et récupérer la clé API gratuite (A)
-- [ ] Créer le dépôt Git `marketpulse` avec `app/`, `infra/`, `docs/` et un `.gitignore` (`*.env`, `target/`) (A + B)
-- [ ] Mettre `CLAUDE.md` et `todo.md` à la racine du dépôt (A + B)
+- [x] Créer le dépôt Git `marketpulse` avec `app/`, `infra/`, `docs/` et un `.gitignore` (`*.env`, `target/`) (A + B)
+- [x] Mettre `CLAUDE.md` et `todo.md` à la racine du dépôt (A + B)
 
 ## Lane A : Java / Systèmes Répartis
 
-- [ ] **1. Module `common`** (dépend de : rien)
-  - [ ] Parent Maven `app/pom.xml` (Java 17) et modules `common`, `collector`, `compute`, `web`
-  - [ ] Modèles `Tick`, `Order`, `Alert`, `Mover`
-  - [ ] `Symbols` (9 symboles) et `NetConfig` (IPs, ports, groupes multicast, lus depuis l'environnement)
-  - [ ] `TickCodec` : trame `TICK|SYM|prix|volume|ts|seq|SOURCE`
-  - [ ] Interfaces RMI `MarketAnalytics` et `TradingService`
+- [x] **1. Module `common`** (dépend de : rien)
+  - [x] Parent Maven `app/pom.xml` (Java 17) et modules `common`, `collector`, `compute`, `web`
+  - [x] Modèles `Tick`, `Order`, `Alert`, `Mover`
+  - [x] `Symbols` (9 symboles) et `NetConfig` (IPs, ports, groupes multicast, lus depuis l'environnement)
+  - [x] `TickCodec` : trame `TICK|SYM|prix|volume|ts|seq|SOURCE`
+  - [x] Interfaces RMI `MarketAnalytics` et `TradingService`
   - Livrable : trame TICK encodée et décodée en test unitaire
 
 - [ ] **2. Collecteur Finnhub vers UDP Multicast + heartbeats** (dépend de : 1)

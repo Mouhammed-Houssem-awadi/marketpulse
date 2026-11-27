@@ -1,0 +1,24 @@
+[Unit]
+Description=Apache ActiveMQ Classic (broker JMS de MarketPulse)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=activemq
+Group=activemq
+Environment="ACTIVEMQ_OPTS_MEMORY=-Xms64m -Xmx256m"
+Environment=ACTIVEMQ_HOME=/opt/activemq
+Environment=ACTIVEMQ_BASE=/opt/activemq
+Environment=ACTIVEMQ_CONF=/opt/activemq/conf
+Environment=ACTIVEMQ_DATA=/var/lib/activemq
+# « console » : premier plan, logs dans journald
+ExecStart=/opt/activemq/bin/activemq console
+Restart=on-failure
+RestartSec=5
+SyslogIdentifier=activemq
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

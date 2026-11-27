@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MarketPulse : configuration minimale d'ActiveMQ Classic sur vm-compute (modèle rendu par provision.sh).
+  - authentification obligatoire (pas d'accès anonyme) ; identifiants dans credentials.properties (600) ;
+  - console web (Jetty) NON chargée : moins de RAM, moins de surface d'attaque ;
+  - un seul connecteur OpenWire, port lu dans network.conf.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://activemq.apache.org/schema/core http://activemq.apache.org/schema/core/activemq-core.xsd">
+
+  <bean class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
+    <property name="locations">
+      <value>file:${activemq.conf}/credentials.properties</value>
+    </property>
+  </bean>
+
+  <broker xmlns="http://activemq.apache.org/schema/core" brokerName="vm-compute"
+          dataDirectory="${activemq.data}" useJmx="false" schedulePeriodForDestinationPurge="60000">
+
+    <plugins>
+      <simpleAuthenticationPlugin anonymousAccessAllowed="false">
+        <users>
+          <authenticationUser username="${mp.jms.user}" password="${mp.jms.password}" groups="users"/>
+          <authenticationUser username="admin" password="${activemq.admin.password}" groups="admins,users"/>
+        </users>
+      </simpleAuthenticationPlugin>
+    </plugins>
+
+    <persistenceAdapter>
+      <kahaDB directory="${activemq.data}/kahadb"/>
+    </persistenceAdapter>
+
+    <systemUsage>
+      <systemUsage>
+        <memoryUsage><memoryUsage limit="64 mb"/></memoryUsage>
+        <storeUsage><storeUsage limit="1 gb"/></storeUsage>
+        <tempUsage><tempUsage limit="256 mb"/></tempUsage>
+      </systemUsage>
+    </systemUsage>
+
+    <transportConnectors>
+      <transportConnector name="openwire"
+          uri="tcp://0.0.0.0:${MP_JMS_PORT}?maximumConnections=100&amp;wireFormat.maxFrameSize=1048576"/>
+    </transportConnectors>
+
+    <shutdownHooks>
+      <bean xmlns="http://www.springframework.org/schema/beans" class="org.apache.activemq.hooks.SpringContextHook"/>
+    </shutdownHooks>
+  </broker>
+</beans>

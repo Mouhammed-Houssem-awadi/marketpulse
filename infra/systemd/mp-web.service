@@ -1,0 +1,24 @@
+[Unit]
+Description=MarketPulse - Web Gateway (abonné multicast) et dashboard admin Javalin
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=marketpulse
+Group=marketpulse
+EnvironmentFile=/etc/marketpulse/network.conf
+EnvironmentFile=/etc/marketpulse/web.env
+ExecStart=/usr/bin/java -Xms64m -Xmx256m -Djava.net.preferIPv4Stack=true -jar /opt/marketpulse/web.jar
+Restart=on-failure
+RestartSec=3
+SyslogIdentifier=mp-web
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

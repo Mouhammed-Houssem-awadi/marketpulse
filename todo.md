@@ -79,10 +79,10 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] `provision.sh` qui installe une VM de zéro
   - Livrable : connexion par mot de passe refusée
 
-- [ ] **10. Unités systemd + `deploy.sh`** (dépend de : 2, 9)
-  - [ ] Un `.service` par composant Java, `Restart=on-failure`, `SyslogIdentifier`
-  - [ ] Fichier `/etc/marketpulse/collector.env` en droits `600` (clé Finnhub)
-  - [ ] `deploy.sh` : build Maven + `scp` des JAR + restart des services
+- [x] **10. Unités systemd + `deploy.sh`** (dépend de : 2, 9)
+  - [x] Un `.service` par composant Java, `Restart=on-failure`, `SyslogIdentifier`
+  - [x] Fichier `/etc/marketpulse/collector.env` en droits `600` (clé Finnhub)
+  - [x] `deploy.sh` : build Maven + `scp` des JAR + restart des services
   - Livrable : `kill -9` du collecteur, redémarrage visible avec `journalctl -fu`
 
 - [ ] **11. UFW par VM** (dépend de : 10)

@@ -1,0 +1,25 @@
+[Unit]
+Description=MarketPulse - serveur de calcul (abonné multicast, RMI MarketAnalytics/TradingService, JMS, PostgreSQL)
+After=network-online.target postgresql.service activemq.service
+Wants=network-online.target postgresql.service activemq.service
+StartLimitIntervalSec=0
+
+[Service]
+User=marketpulse
+Group=marketpulse
+EnvironmentFile=/etc/marketpulse/network.conf
+EnvironmentFile=/etc/marketpulse/compute.env
+# java.rmi.server.hostname : les stubs RMI annoncent l'IP host-only de vm-compute
+ExecStart=/usr/bin/java -Xms64m -Xmx256m -Djava.net.preferIPv4Stack=true -Djava.rmi.server.hostname=${MP_COMPUTE_HOST} -jar /opt/marketpulse/compute.jar
+Restart=on-failure
+RestartSec=3
+SyslogIdentifier=mp-compute
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

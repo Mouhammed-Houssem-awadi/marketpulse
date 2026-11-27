@@ -1,0 +1,27 @@
+[Unit]
+Description=MarketPulse - collecteur Finnhub (WebSocket -> UDP multicast + heartbeats)
+After=network-online.target
+Wants=network-online.target
+# pas d'abandon après quelques échecs rapprochés (clé absente, réseau...)
+StartLimitIntervalSec=0
+
+[Service]
+User=marketpulse
+Group=marketpulse
+EnvironmentFile=/etc/marketpulse/network.conf
+EnvironmentFile=/etc/marketpulse/collector.env
+# Source Finnhub UNIQUEMENT (la source fake est réservée aux tests locaux)
+ExecStart=/usr/bin/java -Xms32m -Xmx128m -Djava.net.preferIPv4Stack=true -jar /opt/marketpulse/collector.jar --source=finnhub
+Restart=on-failure
+RestartSec=3
+SyslogIdentifier=mp-finnhub
+# Durcissement
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

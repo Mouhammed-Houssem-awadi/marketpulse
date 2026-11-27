@@ -83,14 +83,17 @@ step_user() {
 # Crée /etc/marketpulse/<nom>.env depuis l'exemple s'il n'existe pas (600, propriétaire marketpulse)
 ensure_env() {
     local name="$1" dst="/etc/marketpulse/$1.env"
+    local owner="${2:-marketpulse}"
     if [[ ! -f "$dst" ]]; then
-        install -m 600 -o marketpulse -g marketpulse "$INFRA/env/$name.env.example" "$dst"
-        warn "$dst créé avec des valeurs FACTICES : l'éditer (sudo nano $dst) puis relancer provision.sh"
+        install -m 600 -o "$owner" -g "$owner" "$INFRA/env/$name.env.example" "$dst"
     fi
-    chown marketpulse:marketpulse "$dst"
+    chown "$owner:$owner" "$dst"
     chmod 600 "$dst"
     if grep -q 'CHANGE_ME' "$dst"; then
-        warn "$dst contient encore des valeurs CHANGE_ME"
+        die "$dst contient des valeurs factices CHANGE_ME : l'éditer (sudo nano $dst) puis relancer provision.sh"
+    fi
+    if grep -q "'" "$dst"; then
+        die "$dst : pas d'apostrophe (') dans les secrets"
     fi
 }
 
@@ -132,10 +135,104 @@ step_role() {
     esac
 }
 
-role_collect() { :; }
-role_compute() { :; }
-role_web()     { :; }
-role_ops()     { :; }
+ACTIVEMQ_VERSION=5.18.6
+ACTIVEMQ_URL="https://archive.apache.org/dist/activemq/${ACTIVEMQ_VERSION}/apache-activemq-${ACTIVEMQ_VERSION}-bin.tar.gz"
+
+install_java() {
+    apt_install openjdk-17-jre-headless
+    java -version 2>&1 | head -1
+}
+
+# install_unit <nom> : copie l'unité systemd du dépôt et l'active (le JAR arrive avec deploy.sh)
+install_unit() {
+    install -m 644 "$INFRA/systemd/$1.service" "/etc/systemd/system/$1.service"
+    systemctl daemon-reload
+    systemctl enable "$1" >/dev/null 2>&1
+    if [[ -f "/opt/marketpulse/${2:-}" ]]; then
+        systemctl restart "$1"
+    else
+        warn "$1 activé mais pas démarré : JAR absent, lancer deploy.sh depuis le poste d'admin"
+    fi
+}
+
+# valeur d'une variable dans un fichier .env (sans le sourcer dans le shell courant)
+env_value() {
+    grep -E "^$2=" "$1" | tail -1 | cut -d= -f2-
+}
+
+role_collect() {
+    install_java
+    ensure_env collector
+    install_unit mp-collector-finnhub collector.jar
+}
+
+install_postgresql() {
+    apt_install postgresql
+    systemctl enable --now postgresql >/dev/null
+    local pwd; pwd="$(env_value /etc/marketpulse/compute.env MP_DB_PASSWORD)"
+    # rôle et base créés ou mis à jour (idempotent) ; PostgreSQL n'écoute que sur localhost (défaut Ubuntu)
+    sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<SQL
+DO \$\$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$MP_DB_USER') THEN
+    CREATE ROLE $MP_DB_USER LOGIN;
+  END IF;
+END \$\$;
+ALTER ROLE $MP_DB_USER WITH LOGIN PASSWORD '$pwd';
+SQL
+    if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='$MP_DB_NAME'" | grep -q 1; then
+        sudo -u postgres createdb -O "$MP_DB_USER" "$MP_DB_NAME"
+    fi
+    ok "PostgreSQL : base $MP_DB_NAME, rôle $MP_DB_USER"
+}
+
+install_activemq() {
+    if ! id activemq >/dev/null 2>&1; then
+        useradd --system --no-create-home --home-dir /opt/activemq --shell /usr/sbin/nologin activemq
+    fi
+    if [[ ! -d "/opt/apache-activemq-$ACTIVEMQ_VERSION" ]]; then
+        log "téléchargement d'ActiveMQ $ACTIVEMQ_VERSION (Apache, gratuit)"
+        local tmp; tmp="$(mktemp -d)"
+        curl -fsSL "$ACTIVEMQ_URL" -o "$tmp/amq.tgz"
+        curl -fsSL "$ACTIVEMQ_URL.sha512" -o "$tmp/amq.tgz.sha512"
+        (cd "$tmp" && echo "$(awk '{print $1}' amq.tgz.sha512)  amq.tgz" | sha512sum -c --quiet) \
+            || die "somme SHA-512 d'ActiveMQ invalide"
+        tar -xzf "$tmp/amq.tgz" -C /opt
+        rm -rf "$tmp"
+    fi
+    ln -sfn "/opt/apache-activemq-$ACTIVEMQ_VERSION" /opt/activemq
+    install -d -m 750 -o activemq -g activemq /var/lib/activemq
+    render_to "$INFRA/activemq/activemq.xml" /opt/activemq/conf/activemq.xml 644
+    local cred=/opt/activemq/conf/credentials.properties
+    {
+        echo "mp.jms.user=$(env_value /etc/marketpulse/compute.env MP_JMS_USER)"
+        echo "mp.jms.password=$(env_value /etc/marketpulse/compute.env MP_JMS_PASSWORD)"
+        echo "activemq.admin.password=$(env_value /etc/marketpulse/compute.env ACTIVEMQ_ADMIN_PASSWORD)"
+    } > "$cred"
+    chown activemq:activemq "$cred"
+    chmod 600 "$cred"
+    chown -R activemq:activemq "/opt/apache-activemq-$ACTIVEMQ_VERSION"
+    install -m 644 "$INFRA/systemd/activemq.service" /etc/systemd/system/activemq.service
+    systemctl daemon-reload
+    systemctl enable activemq >/dev/null 2>&1
+    systemctl restart activemq
+    ok "ActiveMQ $ACTIVEMQ_VERSION (authentification obligatoire, port $MP_JMS_PORT)"
+}
+
+role_compute() {
+    install_java
+    ensure_env compute
+    install_postgresql
+    install_activemq
+    install_unit mp-compute compute.jar
+}
+
+role_web() {
+    install_java
+    ensure_env web
+    install_unit mp-web web.jar
+}
+
+role_ops() { :; }
 
 # ----------------------------------------------------------------------------- main
 log "Provisionnement de $VM_NAME ($ROLE) avec $MP_NETWORK_CONF_LOADED"

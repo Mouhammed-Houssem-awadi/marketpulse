@@ -37,3 +37,8 @@
 - VMs : 2 cartes réseau, carte 1 NAT (DHCP, Internet pour apt et Finnhub), carte 2 host-only `enp0s8` avec IP fixe posée par netplan (`infra/netplan/`), mode promiscuité « allow-all » pour le multicast ; route 224.0.0.0/4 sur enp0s8. RAM : 1 Go (collect, web), 1,5 Go (compute, ops).
 - `infra/virtualbox/create-vms.sh` crée le réseau host-only 10.10.0.1/24 et les 4 VMs avec VBoxManage (idempotent) ; l'installation d'Ubuntu elle-même reste manuelle (documentée dans README).
 - Test multicast entre VMs : `infra/scripts/test-multicast.sh send|recv` en python3 (présent sur Ubuntu Server), sur le vrai groupe/port par défaut pour rester valable une fois UFW actif.
+- Validation infra : conteneur `ubuntu:24.04` avec les paquets Ubuntu officiels (shellcheck 0.9, openssh 9.6, fail2ban 1.0.2, nginx 1.24, rsyslog, logrotate) : mêmes versions que sur les VMs. Le binaire shellcheck de GitHub a été refusé par le contrôle de sécurité de l'agent, d'où les paquets apt.
+- Utilisateur d'admin SSH `mpadmin` (sudo) + utilisateur `mpbackup` (vm-ops, clé restreinte à rrsync pour recevoir les sauvegardes) : les deux seuls dans `AllowUsers`.
+- Durcissement SSH installé en `10-marketpulse-hardening.conf` pour passer avant `50-cloud-init.conf` ; Ubuntu 24.04 lance sshd par `ssh.socket` : provision.sh le désactive au profit de `ssh.service` pour que le port 2222 soit pris en compte. provision.sh refuse de durcir s'il n'y a aucune clé dans `authorized_keys` (anti-blocage).
+- Secrets : `infra/env/*.env.example` (valeurs `CHANGE_ME`), copiés en `/etc/marketpulse/*.env` (600) par provision.sh s'ils n'existent pas ; `*.env` ignoré par Git, `*.env.example` versionné.
+- Fuseau horaire des VMs : Africa/Tunis (cron 02:00 et 18:00 à l'heure locale).

@@ -18,7 +18,7 @@ load_network_conf() {
             # shellcheck source=/dev/null
             . "$f"
             set +a
-            MP_NETWORK_CONF_LOADED="$f"
+            export MP_NETWORK_CONF_LOADED="$f"
             return 0
         fi
     done

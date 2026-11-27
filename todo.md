@@ -73,10 +73,10 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Tester le multicast entre les VMs (host-only, pas NAT)
   - Livrable : multicast reçu entre les VMs
 
-- [ ] **9. Utilisateurs, clés SSH, SSH durci, `provision.sh`** (dépend de : 8)
-  - [ ] Utilisateur dédié `marketpulse` sans shell, dossiers `/opt/marketpulse` et `/etc/marketpulse`
-  - [ ] Clés SSH, `sshd_config.d/hardening.conf` : port 2222, `PermitRootLogin no`, clés uniquement, `AllowUsers`
-  - [ ] `provision.sh` qui installe une VM de zéro
+- [x] **9. Utilisateurs, clés SSH, SSH durci, `provision.sh`** (dépend de : 8)
+  - [x] Utilisateur dédié `marketpulse` sans shell, dossiers `/opt/marketpulse` et `/etc/marketpulse`
+  - [x] Clés SSH, `sshd_config.d/hardening.conf` : port 2222, `PermitRootLogin no`, clés uniquement, `AllowUsers`
+  - [x] `provision.sh` qui installe une VM de zéro
   - Livrable : connexion par mot de passe refusée
 
 - [ ] **10. Unités systemd + `deploy.sh`** (dépend de : 2, 9)

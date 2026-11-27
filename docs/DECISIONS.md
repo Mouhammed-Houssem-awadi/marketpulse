@@ -47,3 +47,7 @@
 - PostgreSQL 16 (paquet Ubuntu), écoute locale uniquement ; rôle et base créés par provision.sh (idempotent, testé deux fois de suite dans un conteneur).
 - provision.sh s'arrête si un fichier `/etc/marketpulse/*.env` contient encore `CHANGE_ME` (pas de démarrage avec des secrets factices).
 - deploy.sh (poste d'admin) : `mvn package`, scp du JAR et de l'unité, `install` avec les bons droits, `systemctl restart`, vérification `is-active`.
+- UFW : chaque script `rules-<vm>.sh` repart de zéro (`ufw --force reset`), ce qui le rend idempotent ; mode `DRY_RUN=1` pour vérifier sans appliquer (testé dans un conteneur, règles identiques au tableau des ports).
+- JMS 61616 ouvert uniquement depuis vm-web (vm-compute utilise le broker localement) ; node_exporter 9100 ouvert uniquement depuis vm-ops ; SSH 2222 depuis le réseau host-only seulement ; HTTP/HTTPS depuis partout.
+- Le multicast entrant est ouvert explicitement (`proto udp from vm-collect to 239.1.1.x port 500x`) sur vm-compute (ticks) et vm-web (ticks + heartbeats) : sans cette règle, UFW le bloque.
+- Ordre dans provision.sh : SSH durci avant le pare-feu, et port 22 temporaire tant que sshd y écoute encore (anti-blocage).

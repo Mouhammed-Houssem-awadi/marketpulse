@@ -234,6 +234,12 @@ role_web() {
 
 role_ops() { :; }
 
+# ----------------------------------------------------------------------------- 6. pare-feu
+step_firewall() {
+    log "== 6. pare-feu UFW (rules-$ROLE.sh)"
+    bash "$INFRA/ufw/rules-$ROLE.sh"
+}
+
 # ----------------------------------------------------------------------------- main
 log "Provisionnement de $VM_NAME ($ROLE) avec $MP_NETWORK_CONF_LOADED"
 step_base
@@ -241,4 +247,5 @@ step_network
 step_user
 step_role
 step_ssh
+step_firewall
 ok "$VM_NAME provisionnée. Journal : relancer ce script est sans danger (idempotent)."

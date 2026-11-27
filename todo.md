@@ -85,11 +85,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] `deploy.sh` : build Maven + `scp` des JAR + restart des services
   - Livrable : `kill -9` du collecteur, redémarrage visible avec `journalctl -fu`
 
-- [ ] **11. UFW par VM** (dépend de : 10)
-  - [ ] `deny incoming` par défaut, un script `rules-<vm>.sh` par VM
-  - [ ] SSH 2222, 9100 (node_exporter) depuis vm-ops
-  - [ ] RMI 1099 + 1100 ouverts uniquement depuis vm-web, JMS 61616, 443 et 80 sur vm-web, 514 sur vm-ops
-  - [ ] Grafana 3000 ouvert uniquement depuis vm-web
+- [x] **11. UFW par VM** (dépend de : 10)
+  - [x] `deny incoming` par défaut, un script `rules-<vm>.sh` par VM
+  - [x] SSH 2222, 9100 (node_exporter) depuis vm-ops
+  - [x] RMI 1099 + 1100 ouverts uniquement depuis vm-web, JMS 61616, 443 et 80 sur vm-web, 514 sur vm-ops
+  - [x] Grafana 3000 ouvert uniquement depuis vm-web
   - Livrable : `ufw status numbered` conforme au tableau des ports
 
 - [ ] **12. Nginx HTTPS + Fail2ban** (dépend de : 3, 11)

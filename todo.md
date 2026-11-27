@@ -44,11 +44,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Registry RMI 1099, objets exportés sur 1100
   - Livrable : moyenne mobile, volatilité et corrélation appelées à distance
 
-- [ ] **5. `TradingService` RMI + ActiveMQ (alertes, ordres simulés)** (dépend de : 4)
-  - [ ] `TradingServiceImpl` : créer / annuler une alerte, placer un ordre simulé
-  - [ ] `AlertPublisher` : topic `alerts.triggered`
-  - [ ] `OrderWorker` : queue `orders.pending`, traitement FIFO
-  - [ ] Stockage des alertes et ordres dans PostgreSQL
+- [x] **5. `TradingService` RMI + ActiveMQ (alertes, ordres simulés)** (dépend de : 4)
+  - [x] `TradingServiceImpl` : créer / annuler une alerte, placer un ordre simulé
+  - [x] `AlertPublisher` : topic `alerts.triggered`
+  - [x] `OrderWorker` : queue `orders.pending`, traitement FIFO
+  - [x] Stockage des alertes et ordres dans PostgreSQL
   - Livrable : alerte déclenchée, ordre traité par la queue
 
 - [ ] **6. Dashboard : alertes, ordres, calculs** (dépend de : 3, 5)

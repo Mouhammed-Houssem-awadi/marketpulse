@@ -21,3 +21,7 @@
 - `topMovers(n)` : les n plus fortes hausses puis les n plus fortes baisses (tout si ≤ 2n symboles) ; ajout de `lastPrices()` à MarketAnalytics, et de `listAlerts()` / `listOrders()` à TradingService pour le dashboard.
 - Objets RMI exportés par `UnicastRemoteObject.exportObject(impl, 1100)` (pas d'héritage) ; `java.rmi.server.hostname` = `MP_COMPUTE_HOST` si non fourni.
 - PgWriter : file asynchrone + écriture par lots chaque seconde ; base indisponible = éléments abandonnés et comptés, reconnexion toutes les 10 s (le temps réel ne dépend jamais de la base). Schéma créé par l'application (`CREATE TABLE IF NOT EXISTS`). `MP_DB_URL=none` désactive la base pour les tests.
+- JMS : messages `MapMessage` uniquement (pas d'ObjectMessage, donc aucune désérialisation d'objets Java). Topic `alerts.triggered` non persistant (TTL 60 s) ; queue `orders.pending` persistante, un seul consommateur en CLIENT_ACKNOWLEDGE = traitement FIFO.
+- Connexion JMS ouverte en tâche de fond avec le transport failover (reconnexion automatique, envoi abandonné après 3 s) : vm-compute démarre même si ActiveMQ n'est pas encore prêt.
+- Ordre simulé : exécuté au dernier prix reçu en multicast ; rejeté si aucun prix connu ou si le broker est indisponible (statut REJECTED visible dans le dashboard).
+- Une alerte se déclenche une seule fois (remplacement atomique dans la map) puis passe TRIGGERED ; ids et alertes actives rechargés depuis PostgreSQL au redémarrage.

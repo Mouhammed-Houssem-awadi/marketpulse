@@ -1,0 +1,13 @@
+# Secrets : jamais dans Git
+*.env
+!*.env.example
+# Build
+target/
+*.class
+# IDE
+.idea/
+*.iml
+.vscode/
+# Divers
+*.log
+infra/.rendered/

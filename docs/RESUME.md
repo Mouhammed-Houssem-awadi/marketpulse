@@ -33,7 +33,7 @@ PROBLEMES, CHECKLIST_TEST.
 
 1. **Rien n'a tourné sur de vraies VMs** : provision.sh, UFW, systemd réel, multicast host-only, Fail2ban qui bannit,
    Grafana derrière Nginx, envoi d'email. Tout est écrit avec soin et validé par morceaux, mais c'est le principal risque.
-2. **Finnhub réel jamais reçu** (pas de clé ici, et validé seulement jusqu'au 401). Le format des messages suit la doc de CLAUDE.md.
+2. Finnhub réel : clé validée le 27/11/2026 à 21h51 (connexion + abonnement aux 9 symboles, 2 vrais trades reçus et publiés en multicast en 1 min, hors séance). Le débit en pleine séance reste à observer.
 3. Corrélations : pertinentes seulement après quelques minutes de séance (fenêtre de 10 min en intervalles de 5 s).
 4. Mot de passe admin du dashboard en clair dans `web.env` (600), pas de hachage ; pas de protection CSRF dédiée
    (SameSite=Strict + JSON obligatoire sur l'API).

@@ -25,7 +25,7 @@ Commandes « poste » : à lancer depuis la racine du dépôt. Les commandes `ss
 | ☐ | Sans clé | `env -u FINNHUB_API_KEY java -jar app/collector/target/collector.jar; echo $?` | message « FINNHUB_API_KEY absente », code 2 | AUTO |
 | ☐ | Clé invalide | `FINNHUB_API_KEY=x java -jar app/collector/target/collector.jar` | « 401 (clé FINNHUB_API_KEY invalide ?) », reconnexion 1 s, 2 s, 4 s… | AUTO |
 | ☐ | Ticks sur 239.1.1.1:5000 (local) | `MP_MCAST_TTL=0 java -jar app/collector/target/collector.jar --source=fake --rate=20` + `MP_MCAST_TTL=0 java -cp app/web/target/web.jar com.marketpulse.common.tools.MulticastProbe 5` | `reçus=… perdus=0` | AUTO |
-| ☐ | Vraie clé Finnhub | sur vm-collect : `journalctl -fu mp-collector-finnhub` | « Connecté à Finnhub, abonné à 9 symboles » puis « N ticks publiés (+X/min) » toutes les 60 s | BOURSE |
+| ☐ | Vraie clé Finnhub | sur vm-collect : `journalctl -fu mp-collector-finnhub` | « Connecté à Finnhub, abonné à 9 symboles » puis « N ticks publiés (+X/min) » toutes les 60 s | AUTO sur le poste (27/11, 21h51 : connecté, 2 trades/min hors séance) ; VM + BOURSE pour le débit réel |
 | ☐ | Ticks visibles entre VMs | sur vm-web : `set -a; . /etc/marketpulse/network.conf; java -cp /opt/marketpulse/web.jar com.marketpulse.common.tools.MulticastProbe 10` | `reçus` augmente, `perdus=0` ; ou `sudo tcpdump -ni enp0s8 -A udp port 5000` montre `TICK|…|FINNHUB` | BOURSE |
 | ☐ | Heartbeats | sur vm-web : `sudo tcpdump -ni enp0s8 -A udp port 5001` | `HB|collector-finnhub|…|UP` toutes les 2 s | VM |
 

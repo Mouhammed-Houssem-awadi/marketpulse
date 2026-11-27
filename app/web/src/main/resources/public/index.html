@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MarketPulse</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">MarketPulse <span class="muted">dashboard admin</span></div>
+  <div class="badges">
+    <span id="collector" class="badge badge-unknown" title="État du collecteur (heartbeats 239.1.1.2:5001)">
+      <span class="dot"></span><span id="collector-text">Collecteur : ?</span>
+    </span>
+    <span id="finnhub" class="badge badge-unknown" title="WebSocket Finnhub côté collecteur">Finnhub : ?</span>
+    <span id="compute" class="badge badge-unknown" title="Serveur RMI vm-compute">Calcul : ?</span>
+    <span class="badge badge-neutral" title="Paquets UDP perdus (numéros de séquence)">
+      Pertes UDP : <b id="lost">0</b> / <span id="received">0</span>
+    </span>
+    <a class="logout" href="/logout">Déconnexion</a>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Prix en temps réel <span class="muted small">(UDP multicast 239.1.1.1:5000, 1 point/s)</span></h2>
+    <div id="charts" class="grid9"></div>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h3>Corrélations <span class="muted small">(RMI MarketAnalytics, rendements 5 s)</span></h3>
+      <div class="tiles">
+        <div class="tile"><div class="tile-label">NVDA ↔ AMD</div><div class="tile-value" id="corr-nvda-amd">–</div></div>
+        <div class="tile"><div class="tile-label">NVDA ↔ INTC</div><div class="tile-value" id="corr-nvda-intc">–</div></div>
+      </div>
+      <form id="corr-form" class="row">
+        <select id="corr-a"></select><span>↔</span><select id="corr-b"></select>
+        <button type="submit">Calculer</button>
+        <span id="corr-custom" class="tile-value small">–</span>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Performance du jour : Tech vs IA <span class="muted small">(variation moyenne depuis l'ouverture)</span></h3>
+      <div class="chart-box short"><canvas id="sector-chart" aria-label="Performance moyenne Tech et IA"></canvas></div>
+      <table class="table small" id="sector-table"><tbody></tbody></table>
+    </div>
+
+    <div class="card">
+      <h3>Top hausses / baisses</h3>
+      <table class="table" id="movers"><thead><tr><th>Symbole</th><th>Ouverture</th><th>Dernier</th><th>Var.</th></tr></thead><tbody></tbody></table>
+    </div>
+
+    <div class="card">
+      <h3>Indicateurs d'un symbole</h3>
+      <form id="ind-form" class="row">
+        <select id="ind-symbol"></select>
+        <label>fenêtre <input id="ind-window" type="number" min="2" max="2000" value="50"></label>
+        <button type="submit">Calculer</button>
+      </form>
+      <div class="tiles">
+        <div class="tile"><div class="tile-label">Moyenne mobile</div><div class="tile-value" id="ind-ma">–</div></div>
+        <div class="tile"><div class="tile-label">Volatilité (%)</div><div class="tile-value" id="ind-vol">–</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <h3>Alertes de prix <span class="muted small">(déclenchement poussé par JMS, topic alerts.triggered)</span></h3>
+      <form id="alert-form" class="row">
+        <select id="alert-symbol"></select>
+        <select id="alert-cond"><option value="ABOVE">dépasse</option><option value="BELOW">passe sous</option></select>
+        <input id="alert-threshold" type="number" step="0.01" placeholder="seuil" required>
+        <button type="submit">Créer</button>
+      </form>
+      <table class="table" id="alerts"><thead><tr><th>#</th><th>Symbole</th><th>Condition</th><th>État</th><th></th></tr></thead><tbody></tbody></table>
+      <h4>Alertes déclenchées</h4>
+      <ul id="alert-feed" class="feed"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Ordres SIMULÉS <span class="muted small">(queue JMS orders.pending, aucun vrai trading)</span></h3>
+      <form id="order-form" class="row">
+        <select id="order-symbol"></select>
+        <select id="order-side"><option value="BUY">Achat</option><option value="SELL">Vente</option></select>
+        <input id="order-qty" type="number" min="1" value="10" required>
+        <button type="submit">Placer</button>
+      </form>
+      <table class="table" id="orders"><thead><tr><th>#</th><th>Symbole</th><th>Sens</th><th>Qté</th><th>Statut</th><th>Prix</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+  <p id="toast" class="toast" role="status" aria-live="polite"></p>
+</main>
+
+<script src="/assets/vendor/chart.umd.min.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>

@@ -10,3 +10,8 @@
 - Logs : java.util.logging sur stdout, une ligne, niveaux en anglais (INFO/WARNING/SEVERE) pour faciliter le filtrage par journald/rsyslog.
 - Source fake : `--source=fake [--rate=N]`, avertissement en log, refusée par défaut ; marche aléatoire corrélée (NVDA/AMD forte, INTC faible) pour que les calculs aient un sens en test.
 - Collecteur : code de sortie 2 si `FINNHUB_API_KEY` absente ; reconnexion WebSocket avec back-off 1 s → 60 s et chien de garde 90 s sans aucun message.
+- Chart.js 4.4.6 (licence MIT) embarqué dans `web/.../public/assets/vendor/` : la démo ne dépend d'aucun CDN.
+- Web Gateway : ticks « conflatés » toutes les 500 ms (dernier prix par symbole) vers les navigateurs ; historique de 300 points (1/s) en mémoire, servi par `/api/history`.
+- Les pages HTML sont servies par des routes Javalin (protégeables par le login) ; seuls `/assets/*` (JS, CSS, Chart.js) sont des fichiers statiques publics.
+- Les symboles sont fournis au navigateur par `/api/symbols` (pas de recopie de la liste dans le JS).
+- Couleurs du dashboard : une seule teinte (bleu) pour les 9 petites courbes (small multiples, pas de légende), vert/rouge réservés aux variations et aux états, thème clair/sombre selon le système.

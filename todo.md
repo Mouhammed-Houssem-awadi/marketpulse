@@ -29,11 +29,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] `CollectorMain` : clé Finnhub lue depuis l'environnement (jamais dans le code)
   - Livrable : ticks visibles sur `239.1.1.1:5000`
 
-- [ ] **3. Web Gateway + Chart.js** (dépend de : 2)
-  - [ ] `MulticastSubscriber` avec détection des paquets perdus (numéro de séquence)
-  - [ ] `WsBroadcaster` : diffusion des prix aux navigateurs en WebSocket (Javalin)
-  - [ ] Page HTML + Chart.js avec les 9 courbes
-  - [ ] Écoute des heartbeats : afficher l'état du collecteur (en ligne / hors ligne après 6 s)
+- [x] **3. Web Gateway + Chart.js** (dépend de : 2)
+  - [x] `MulticastSubscriber` avec détection des paquets perdus (numéro de séquence)
+  - [x] `WsBroadcaster` : diffusion des prix aux navigateurs en WebSocket (Javalin)
+  - [x] Page HTML + Chart.js avec les 9 courbes
+  - [x] Écoute des heartbeats : afficher l'état du collecteur (en ligne / hors ligne après 6 s)
   - Livrable : les 9 courbes bougent dans le navigateur
 
 - [ ] **4. TickStore, PostgreSQL, serveur RMI `MarketAnalytics`** (dépend de : 2)

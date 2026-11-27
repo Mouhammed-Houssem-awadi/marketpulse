@@ -34,3 +34,6 @@
 - Outil `com.marketpulse.common.tools.MulticastProbe` (présent dans chaque JAR) : débit, pertes, latence du flux ; sert au test de charge et au test multicast entre VMs.
 - Plan d'adressage côté infra : `infra/env/network.conf` (format `VAR=valeur` compatible bash ET systemd EnvironmentFile, mêmes noms que NetConfig) ; les configs avec IP/ports sont des modèles rendus par `envsubst` limité aux variables `MP_*`.
 - Tests de panne sur VMs automatisés : `infra/scripts/test-panne-collecteur.sh` (kill -9 via `systemctl kill --signal=SIGKILL`) et `test-panne-compute.sh`.
+- VMs : 2 cartes réseau, carte 1 NAT (DHCP, Internet pour apt et Finnhub), carte 2 host-only `enp0s8` avec IP fixe posée par netplan (`infra/netplan/`), mode promiscuité « allow-all » pour le multicast ; route 224.0.0.0/4 sur enp0s8. RAM : 1 Go (collect, web), 1,5 Go (compute, ops).
+- `infra/virtualbox/create-vms.sh` crée le réseau host-only 10.10.0.1/24 et les 4 VMs avec VBoxManage (idempotent) ; l'installation d'Ubuntu elle-même reste manuelle (documentée dans README).
+- Test multicast entre VMs : `infra/scripts/test-multicast.sh send|recv` en python3 (présent sur Ubuntu Server), sur le vrai groupe/port par défaut pour rester valable une fois UFW actif.

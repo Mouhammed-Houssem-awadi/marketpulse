@@ -67,10 +67,10 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
 
 ## Lane B : Infra / Administration Linux
 
-- [ ] **8. 4 VMs VirtualBox, réseau host-only, test du multicast** (dépend de : rien)
-  - [ ] Créer `vm-collect`, `vm-compute`, `vm-web`, `vm-ops` (Ubuntu Server 24.04) sur le réseau 10.10.0.0/24
-  - [ ] IPs fixes : .11, .12, .13, .14
-  - [ ] Tester le multicast entre les VMs (host-only, pas NAT)
+- [x] **8. 4 VMs VirtualBox, réseau host-only, test du multicast** (dépend de : rien)
+  - [x] Créer `vm-collect`, `vm-compute`, `vm-web`, `vm-ops` (Ubuntu Server 24.04) sur le réseau 10.10.0.0/24
+  - [x] IPs fixes : .11, .12, .13, .14
+  - [x] Tester le multicast entre les VMs (host-only, pas NAT)
   - Livrable : multicast reçu entre les VMs
 
 - [ ] **9. Utilisateurs, clés SSH, SSH durci, `provision.sh`** (dépend de : 8)

@@ -246,6 +246,7 @@
     for (const s of symbols) (hist[s] || []).forEach(p => addPoint(s, p[0], p[1]));
     redraw();
     bindForms();
+    api('/api/status').then(showStatus).catch(() => {});
     connectWs();
     setInterval(redraw, 1000);
     loadAnalytics(); setInterval(loadAnalytics, 10000);

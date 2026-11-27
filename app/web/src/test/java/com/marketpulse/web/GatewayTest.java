@@ -30,12 +30,15 @@ class GatewayTest {
         System.setProperty("MP_HB_GROUP", "239.255.72.2");
         System.setProperty("MP_HB_PORT", "47202");
         System.setProperty("MP_WEB_AUTH", "off"); // la page de login est testée dans le test d'intégration
+        System.setProperty("MP_COMPUTE_HOST", "127.0.0.1");
+        System.setProperty("MP_RMI_REGISTRY_PORT", "1");     // pas de vm-compute dans ce test
+        System.setProperty("MP_JMS_URL", "tcp://127.0.0.1:1");
     }
 
     @AfterAll
     static void clean() {
         for (String k : List.of("MP_MCAST_TTL", "MP_TICK_GROUP", "MP_TICK_PORT", "MP_HB_GROUP", "MP_HB_PORT",
-                "MP_WEB_AUTH")) {
+                "MP_WEB_AUTH", "MP_COMPUTE_HOST", "MP_RMI_REGISTRY_PORT", "MP_JMS_URL")) {
             System.clearProperty(k);
         }
     }

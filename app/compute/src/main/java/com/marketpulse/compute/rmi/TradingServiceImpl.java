@@ -139,8 +139,8 @@ public class TradingServiceImpl implements TradingService {
             if (orderWorker == null) {
                 throw new javax.jms.JMSException("worker absent");
             }
-            orderWorker.submit(o);
             LOG.info("Ordre simulé #" + id + " déposé dans la queue : " + o.side() + " " + o.quantity() + " " + o.symbol());
+            orderWorker.submit(o);
         } catch (javax.jms.JMSException e) {
             Order rejected = o.rejected("broker JMS indisponible", System.currentTimeMillis());
             orders.put(id, rejected);

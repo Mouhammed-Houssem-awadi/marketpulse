@@ -25,3 +25,9 @@
 - Connexion JMS ouverte en tâche de fond avec le transport failover (reconnexion automatique, envoi abandonné après 3 s) : vm-compute démarre même si ActiveMQ n'est pas encore prêt.
 - Ordre simulé : exécuté au dernier prix reçu en multicast ; rejeté si aucun prix connu ou si le broker est indisponible (statut REJECTED visible dans le dashboard).
 - Une alerte se déclenche une seule fois (remplacement atomique dans la map) puis passe TRIGGERED ; ids et alertes actives rechargés depuis PostgreSQL au redémarrage.
+- Login admin : formulaire Javalin + session Jetty (HttpOnly, SameSite=Strict, Secure par défaut, expiration 30 min, nouvelle session après login). Identifiants `MP_ADMIN_USER` / `MP_ADMIN_PASSWORD` dans `/etc/marketpulse/web.env` (600), comparés en temps constant (SHA-256 + MessageDigest.isEqual). Mot de passe en clair dans le fichier .env protégé, pas de hachage : choix le plus simple.
+- Échec de login = HTTP 401 sur `POST /login` ; c'est ce que Fail2ban surveille dans le log d'accès Nginx (voir tâche 12).
+- `MP_WEB_AUTH=off` désactive le login UNIQUEMENT via propriété système `-D` (tests, capture d'écran), jamais via une variable d'environnement ni une unité systemd.
+- Client RMI du web : sockets avec délai de 3 s (`RMISocketFactory`) ; stubs oubliés après une erreur puis nouveau lookup ; HTTP 503 si vm-compute est injoignable ; sonde toutes les 5 s pour le badge « Calcul ».
+- Le web a son propre petit abonné JMS (`AlertListener`) : pas de dépendance d'exécution du module web vers compute.
+- Test d'intégration local (`FullIntegrationTest`, lancé par `mvn test`) : collecteur fake + vm-compute + broker ActiveMQ TCP embarqué + vm-web dans une JVM ; vérifie login, flux, RMI, alerte JMS, ordre, panne de compute, panne du collecteur (< 6,5 s).

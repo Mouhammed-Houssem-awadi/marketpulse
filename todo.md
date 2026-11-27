@@ -51,11 +51,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] Stockage des alertes et ordres dans PostgreSQL
   - Livrable : alerte déclenchée, ordre traité par la queue
 
-- [ ] **6. Dashboard : alertes, ordres, calculs** (dépend de : 3, 5)
-  - [ ] `AnalyticsController` : client RMI vers vm-compute
-  - [ ] Écrans : corrélation NVDA <-> AMD, performance Tech vs IA, top movers
-  - [ ] Création d'alertes, passage d'ordres simulés, affichage des alertes déclenchées (JMS)
-  - [ ] Page de login pour l'admin
+- [x] **6. Dashboard : alertes, ordres, calculs** (dépend de : 3, 5)
+  - [x] `AnalyticsController` : client RMI vers vm-compute
+  - [x] Écrans : corrélation NVDA <-> AMD, performance Tech vs IA, top movers
+  - [x] Création d'alertes, passage d'ordres simulés, affichage des alertes déclenchées (JMS)
+  - [x] Page de login pour l'admin
   - Livrable : parcours applicatif complet de la démo
 
 - [ ] **7. Tests de charge et de panne, rapport partie SR** (dépend de : 6)

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MarketPulse : connexion</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<main class="login card">
+  <h2>MarketPulse</h2>
+  <p class="muted">Dashboard administrateur</p>
+  {{error}}
+  <form method="post" action="/login" autocomplete="off">
+    <label for="username">Utilisateur</label>
+    <input id="username" name="username" required autofocus>
+    <label for="password">Mot de passe</label>
+    <input id="password" name="password" type="password" required>
+    <button type="submit">Se connecter</button>
+  </form>
+</main>
+</body>
+</html>

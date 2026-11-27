@@ -210,10 +210,13 @@
         $('ind-vol').textContent = fmt(r.volatility, 4);
       } catch (e) { toast(e.message); }
     };
-    $('alert-symbol').onchange = () => {
+    // seuil proposé : dernier prix + 0,1 % (démo : alerte « juste au-dessus du prix »)
+    const suggestThreshold = () => {
       const p = lastPx[$('alert-symbol').value];
       if (p !== undefined) $('alert-threshold').value = (p * 1.001).toFixed(2);
     };
+    $('alert-symbol').onchange = suggestThreshold;
+    $('alert-threshold').onfocus = () => { if (!$('alert-threshold').value) suggestThreshold(); };
     $('alert-form').onsubmit = async ev => {
       ev.preventDefault();
       try {

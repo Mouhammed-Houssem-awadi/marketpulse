@@ -24,8 +24,9 @@ if ! grep -q "# marketpulse" "$CFG" 2>/dev/null; then
     {
         echo "# marketpulse"
         for vm in collect compute web ops; do
-            printf 'Host vm-%s\n    HostName %s\n    Port %s\n    User %s\n    IdentityFile %s\n    IdentitiesOnly yes\n' \
-                "$vm" "$(vm_ip "$vm")" "$MP_SSH_PORT" "$MP_ADMIN_SSH_USER" "$KEY"
+            # alias ET adresse IP : deploy.sh et les scripts de test se connectent par IP
+            printf 'Host vm-%s %s\n    HostName %s\n    Port %s\n    User %s\n    IdentityFile %s\n    IdentitiesOnly yes\n' \
+                "$vm" "$(vm_ip "$vm")" "$(vm_ip "$vm")" "$MP_SSH_PORT" "$MP_ADMIN_SSH_USER" "$KEY"
         done
     } >> "$CFG"
     chmod 600 "$CFG"

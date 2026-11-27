@@ -119,9 +119,9 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
 - [ ] **15. Répétition de la démo, vidéo de secours, rapports** (dépend de : 7, 12, 13, 14)
   - [ ] Répéter les 9 étapes de la démo en 8 min, pendant les heures de bourse
   - [ ] Enregistrer la vidéo de la démo complète la veille (plan B)
-  - [ ] Rédiger la partie ASR du rapport (B) et assembler le rapport final
-  - [ ] Préparer les 10 slides (titre, problème, architecture, choix techniques, trame et pertes, pannes, infra Linux, sécurité, exploitation, bilan)
-  - [ ] Préparer les réponses aux questions du jury (UDP vs TCP, panne de vm-compute, RMI limité à vm-web, panne du collecteur)
+  - [x] Rédiger la partie ASR du rapport (B) et assembler le rapport final
+  - [x] Préparer les 10 slides (titre, problème, architecture, choix techniques, trame et pertes, pannes, infra Linux, sécurité, exploitation, bilan)
+  - [x] Préparer les réponses aux questions du jury (UDP vs TCP, panne de vm-compute, RMI limité à vm-web, panne du collecteur)
   - Livrable : démo de 8 min tenue, vidéo enregistrée
 
 ## Décisions et points à vérifier

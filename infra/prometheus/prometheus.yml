@@ -1,0 +1,23 @@
+# Prometheus sur vm-ops (modèle rendu par provision.sh -> /etc/prometheus/prometheus.yml).
+# node_exporter sur les 4 VMs ; Prometheus n'écoute que sur 127.0.0.1 (Grafana est sur la même VM).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    projet: marketpulse
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ['${MP_COLLECT_HOST}:${MP_NODE_EXPORTER_PORT}']
+        labels: {vm: '${MP_COLLECT_NAME}'}
+      - targets: ['${MP_COMPUTE_HOST}:${MP_NODE_EXPORTER_PORT}']
+        labels: {vm: '${MP_COMPUTE_NAME}'}
+      - targets: ['${MP_WEB_HOST}:${MP_NODE_EXPORTER_PORT}']
+        labels: {vm: '${MP_WEB_NAME}'}
+      - targets: ['localhost:${MP_NODE_EXPORTER_PORT}']
+        labels: {vm: '${MP_OPS_NAME}'}
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:${MP_PROMETHEUS_PORT}']

@@ -107,11 +107,11 @@ Le collecteur Finnhub ne se teste que pendant les heures de bourse (15h30 à 22h
   - [x] `logrotate` quotidien compressé
   - Livrable : restauration d'une sauvegarde, logs des 4 VMs visibles sur vm-ops
 
-- [ ] **14. Prometheus + Grafana, `healthcheck.sh`, `daily-report.sh`** (dépend de : 10)
-  - [ ] `node_exporter` sur chaque VM, Prometheus + Grafana OSS sur vm-ops
-  - [ ] Dashboard Grafana : CPU, RAM, disque, réseau des 4 VMs (`dashboard.json` versionné)
-  - [ ] `healthcheck.sh` toutes les 5 min (services, disque > 90 %)
-  - [ ] `daily-report.sh` à 18:00 par email (relais SMTP Gmail, mot de passe d'application)
+- [x] **14. Prometheus + Grafana, `healthcheck.sh`, `daily-report.sh`** (dépend de : 10)
+  - [x] `node_exporter` sur chaque VM, Prometheus + Grafana OSS sur vm-ops
+  - [x] Dashboard Grafana : CPU, RAM, disque, réseau des 4 VMs (`dashboard.json` versionné)
+  - [x] `healthcheck.sh` toutes les 5 min (services, disque > 90 %)
+  - [x] `daily-report.sh` à 18:00 par email (relais SMTP Gmail, mot de passe d'application)
   - Livrable : dashboard des 4 VMs, email du rapport quotidien reçu
 
 ## Ensemble (A + B)

@@ -220,12 +220,39 @@ install_activemq() {
     ok "ActiveMQ $ACTIVEMQ_VERSION (authentification obligatoire, port $MP_JMS_PORT)"
 }
 
+install_mail() {
+    # mailutils (commande mail) -> msmtp (sendmail léger) -> relais SMTP Gmail (mot de passe d'application)
+    apt_install mailutils msmtp msmtp-mta
+    ensure_env mail root
+    local f=/etc/marketpulse/mail.env
+    umask 077
+    cat > /etc/msmtprc <<MSMTP
+# généré par provision.sh depuis /etc/marketpulse/mail.env (ne pas versionner)
+defaults
+auth on
+tls on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+syslog LOG_MAIL
+account gmail
+host $(env_value "$f" SMTP_HOST)
+port $(env_value "$f" SMTP_PORT)
+from $(env_value "$f" SMTP_USER)
+user $(env_value "$f" SMTP_USER)
+password $(env_value "$f" SMTP_APP_PASSWORD)
+account default : gmail
+MSMTP
+    umask 022
+    chmod 600 /etc/msmtprc
+    ok "email : msmtp configuré (test : echo test | mail -s test \$(grep REPORT_TO $f | cut -d= -f2))"
+}
+
 role_compute() {
     install_java
     ensure_env compute
     install_postgresql
     install_activemq
     install_unit mp-compute compute.jar
+    install_mail
 }
 
 install_nginx() {
@@ -248,7 +275,48 @@ role_web() {
     install_nginx
 }
 
-role_ops() { :; }
+install_prometheus() {
+    apt_install prometheus
+    render_to "$INFRA/prometheus/prometheus.yml" /etc/prometheus/prometheus.yml 644
+    promtool check config /etc/prometheus/prometheus.yml >/dev/null || die "prometheus.yml invalide"
+    # Prometheus n'écoute que localement : seul Grafana (même VM) l'interroge
+    echo "ARGS=\"--web.listen-address=127.0.0.1:$MP_PROMETHEUS_PORT --storage.tsdb.retention.time=15d\"" > /etc/default/prometheus
+    systemctl enable prometheus >/dev/null 2>&1
+    systemctl restart prometheus
+    ok "Prometheus : 4 cibles node_exporter"
+}
+
+install_grafana() {
+    if [[ ! -f /etc/apt/sources.list.d/grafana.list ]]; then
+        install -d -m 755 /etc/apt/keyrings
+        curl -fsSL https://apt.grafana.com/gpg.key | gpg --dearmor --yes -o /etc/apt/keyrings/grafana.gpg
+        echo "deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main" \
+            > /etc/apt/sources.list.d/grafana.list
+        apt-get update -qq
+    fi
+    apt_install grafana          # Grafana OSS (gratuit)
+    ensure_env ops root
+    render_to "$INFRA/grafana/provisioning/datasources/marketpulse.yaml" /etc/grafana/provisioning/datasources/marketpulse.yaml 640
+    render_to "$INFRA/grafana/provisioning/dashboards/marketpulse.yaml" /etc/grafana/provisioning/dashboards/marketpulse.yaml 640
+    chgrp grafana /etc/grafana/provisioning/datasources/marketpulse.yaml /etc/grafana/provisioning/dashboards/marketpulse.yaml
+    install -d -m 755 -o grafana -g grafana /var/lib/grafana/dashboards/marketpulse
+    render_to "$INFRA/grafana/dashboard.json" /var/lib/grafana/dashboards/marketpulse/dashboard.json 644
+    render_to "$INFRA/grafana/grafana-server.override.conf" /etc/systemd/system/grafana-server.service.d/marketpulse.conf 644
+    systemctl daemon-reload
+    systemctl enable grafana-server >/dev/null 2>&1
+    systemctl restart grafana-server
+    # admin_password ne s'applique qu'à la création de la base : on l'impose à chaque provisionnement
+    local pwd; pwd="$(env_value /etc/marketpulse/ops.env GF_SECURITY_ADMIN_PASSWORD)"
+    sleep 5
+    grafana cli --homepath /usr/share/grafana --config /etc/grafana/grafana.ini admin reset-admin-password "$pwd" >/dev/null 2>&1 \
+        || warn "mot de passe admin Grafana non réinitialisé (le faire à la main)"
+    ok "Grafana : https://$MP_DOMAIN/grafana/ (via Nginx de vm-web)"
+}
+
+role_ops() {
+    install_prometheus
+    install_grafana
+}
 
 # ----------------------------------------------------------------------------- 8. logs, cron, sauvegardes
 step_logs() {

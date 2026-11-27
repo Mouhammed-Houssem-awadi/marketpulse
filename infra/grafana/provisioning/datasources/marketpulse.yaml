@@ -1,0 +1,10 @@
+# Source de données Prometheus (locale à vm-ops), provisionnée au démarrage de Grafana.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus-mp
+    type: prometheus
+    access: proxy
+    url: http://localhost:${MP_PROMETHEUS_PORT}
+    isDefault: true
+    editable: false

@@ -87,7 +87,7 @@ public final class NetConfig {
         return getInt("MP_HB_PORT", 5001);
     }
 
-    /** TTL multicast : 1 = reste sur le réseau local (host-only). 0 = reste sur la machine (tests). */
+    /** TTL multicast : 1 = reste sur le réseau local des VMs (10.10.0.0/24). 0 = reste sur la machine (tests). */
     public static int multicastTtl() {
         return getInt("MP_MCAST_TTL", 1);
     }
@@ -103,8 +103,8 @@ public final class NetConfig {
     }
 
     /**
-     * Interface réseau pour le multicast (nom comme "enp0s8" ou adresse IP). Sur les VMs il faut
-     * l'interface host-only, sinon le flux part sur l'interface NAT.
+     * Interface réseau pour le multicast (nom comme "enp1s0" ou adresse IP). Sur les VMs on la fixe
+     * explicitement (network.conf) pour ne pas dépendre du choix du système (docker0, etc.).
      */
     public static NetworkInterface multicastInterface() {
         String wanted = get("MP_MCAST_IFACE", "");

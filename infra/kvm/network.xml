@@ -1,0 +1,9 @@
+<!-- Réseau libvirt de MarketPulse (modèle rendu par create-vms.sh).
+     NAT : les VMs sortent sur Internet par l'hôte (apt, Finnhub) ; pas de DHCP : IP fixes par cloud-init.
+     Le multicast entre VMs passe par le pont ${MP_LIBVIRT_BRIDGE} (snooping IGMP désactivé par le hook). -->
+<network>
+  <name>${MP_LIBVIRT_NETWORK}</name>
+  <forward mode='nat'/>
+  <bridge name='${MP_LIBVIRT_BRIDGE}' stp='on' delay='0'/>
+  <ip address='${MP_GATEWAY_HOST}' prefix='${MP_LAN_PREFIX}'/>
+</network>

@@ -11,3 +11,4 @@ target/
 # Divers
 *.log
 infra/.rendered/
+kvm-dry-run/

@@ -24,7 +24,7 @@ Ordre de grandeur réel : Finnhub envoie quelques dizaines à quelques centaines
 en pleine séance. La marge est donc de 2 à 3 ordres de grandeur.
 
 Limites de la mesure locale : en local le multicast passe par la pile réseau de la machine (TTL 0), sans
-vrai réseau. Sur les VMs, le réseau host-only virtuel et le CPU limité (1 vCPU) feront apparaître des
+vrai réseau. Sur les VMs, le pont virtuel libvirt et le CPU limité (1 vCPU) feront apparaître des
 pertes plus tôt : c'est ce que doit montrer la colonne VMs.
 
 ## 2. Panne du collecteur (`kill -9`)

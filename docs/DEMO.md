@@ -31,4 +31,4 @@ Remarques :
 - hydra peut s'arrêter tout de suite avec « does not support password authentication » (les mots de passe sont
   désactivés) : c'est une preuve du durcissement. La boucle `ssh pirate@…` déclenche quand même le bannissement (« Invalid user »).
 - Pour l'étape 3 hors séance animée, choisir un seuil très proche du prix ; ou utiliser « passe sous » avec un seuil au-dessus du prix (déclenchement immédiat).
-- Ne pas bannir l'IP du poste d'admin : en cas d'erreur, console VirtualBox puis `sudo fail2ban-client unban --all`.
+- Ne pas bannir l'IP du poste d'admin : en cas d'erreur, `sudo virsh console vm-<rôle>` (mot de passe de secours `MP_CONSOLE_PASSWORD`) puis `sudo fail2ban-client unban --all`.

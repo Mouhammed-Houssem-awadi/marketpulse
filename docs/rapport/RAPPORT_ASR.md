@@ -10,10 +10,15 @@ sauvegardes, rapport quotidien), sans aucun coût.
 
 ## 2. Virtualisation et réseau
 
-- VirtualBox, 4 VMs (1 à 1,5 Go), créées par `virtualbox/create-vms.sh` (VBoxManage, idempotent).
-- Deux cartes par VM : **NAT** (Internet : apt, Finnhub) et **host-only** `10.10.0.0/24` (trafic interne).
-  Le multicast ne traverse pas le NAT de VirtualBox, d'où le réseau host-only (mode promiscuité « allow-all »).
-- IP fixes posées par netplan (`netplan/60-marketpulse-hostonly.yaml`), avec une route `224.0.0.0/4` sur l'interface host-only.
+- KVM/libvirt (l'hôte est sous Linux) : 4 VMs (1 à 1,5 Go) créées **sans installation manuelle** par `kvm/create-vms.sh`
+  à partir de l'image cloud officielle Ubuntu 24.04 (somme SHA-256 vérifiée) et de cloud-init (nom, IP fixe, compte
+  `mpadmin` avec la clé SSH). Disques qcow2 en *overlay* sur l'image de base (quelques Go au total). `destroy-vms.sh` repart de zéro.
+- Un réseau libvirt `marketpulse` en mode NAT : `10.10.0.0/24`, l'hôte en `10.10.0.1` est passerelle et DNS, une seule carte
+  virtio par VM (`enp1s0`, reconnue par son adresse MAC) pour Internet ET le trafic interne.
+- Deux pièges traités par un hook libvirt (`kvm/libvirt-network-hook`) : le *multicast snooping* du pont Linux, qui
+  coupe les groupes 239.1.1.x au bout de quelques minutes faute de routeur IGMP (désactivé) ; et la politique
+  `FORWARD DROP` de Docker sur l'hôte, qui priverait les VMs d'Internet (règles dans `DOCKER-USER`).
+- IP fixes posées par netplan (`netplan/60-marketpulse.yaml`, même modèle pour cloud-init et provision.sh), avec une route `224.0.0.0/4`.
 - Plan d'adressage **centralisé** : `env/network.conf` (format `VAR=valeur`) est à la fois sourcé par les scripts,
   chargé par systemd (`EnvironmentFile=`) pour les services Java, et injecté dans les modèles de configuration
   (Nginx, Prometheus, Rsyslog, Fail2ban, sshd, ActiveMQ) par `envsubst` limité aux variables `MP_*`.
@@ -80,7 +85,7 @@ vm-ops redémarre). Sur vm-ops : `/var/log/remote/<vm>.log`, un fichier par mach
 
 ### 6.2 Supervision (`prometheus/`, `grafana/`)
 node_exporter sur les 4 VMs, Prometheus (local à vm-ops, rétention 15 j), Grafana OSS provisionné par fichiers :
-dashboard versionné `grafana/dashboard.json` (état, CPU, RAM, disque, charge, réseau host-only des 4 VMs).
+dashboard versionné `grafana/dashboard.json` (état, CPU, RAM, disque, charge, réseau des 4 VMs).
 
 ### 6.3 Sauvegardes (`scripts/backup.sh`, `restore.sh`)
 Cron 02:00 sur vm-compute : `pg_dump -Fc` + `tar` de `/etc` et des configs + SHA-256 ; rotation 7 jours ;

@@ -3,7 +3,7 @@
 Légende de la colonne « Testé » :
 - **AUTO** : vérifié automatiquement sur le poste de développement (27/11/2026), résultat obtenu indiqué ;
 - **CONT.** : vérifié dans un conteneur Docker (`ubuntu:24.04` avec les paquets officiels, ou image officielle de l'outil) ;
-- **VM** : à tester **à la main sur les VMs** (impossible ici : VirtualBox, systemd réel, UFW, réseau host-only) ;
+- **VM** : à tester **à la main sur les VMs** (impossible ici sans `sudo` : libvirt/KVM, systemd réel, UFW, réseau des VMs) ;
 - **BOURSE** : à tester sur les VMs **pendant les heures de bourse** (15h30 à 22h, heure de Tunis).
 
 Commandes « poste » : à lancer depuis la racine du dépôt. Les commandes `ssh vm-X` supposent `infra/scripts/ssh-keys.sh` déjà fait.
@@ -26,8 +26,8 @@ Commandes « poste » : à lancer depuis la racine du dépôt. Les commandes `ss
 | ☐ | Clé invalide | `FINNHUB_API_KEY=x java -jar app/collector/target/collector.jar` | « 401 (clé FINNHUB_API_KEY invalide ?) », reconnexion 1 s, 2 s, 4 s… | AUTO |
 | ☐ | Ticks sur 239.1.1.1:5000 (local) | `MP_MCAST_TTL=0 java -jar app/collector/target/collector.jar --source=fake --rate=20` + `MP_MCAST_TTL=0 java -cp app/web/target/web.jar com.marketpulse.common.tools.MulticastProbe 5` | `reçus=… perdus=0` | AUTO |
 | ☐ | Vraie clé Finnhub | sur vm-collect : `journalctl -fu mp-collector-finnhub` | « Connecté à Finnhub, abonné à 9 symboles » puis « N ticks publiés (+X/min) » toutes les 60 s | AUTO sur le poste (27/11, 21h51 : connecté, 2 trades/min hors séance) ; VM + BOURSE pour le débit réel |
-| ☐ | Ticks visibles entre VMs | sur vm-web : `set -a; . /etc/marketpulse/network.conf; java -cp /opt/marketpulse/web.jar com.marketpulse.common.tools.MulticastProbe 10` | `reçus` augmente, `perdus=0` ; ou `sudo tcpdump -ni enp0s8 -A udp port 5000` montre `TICK|…|FINNHUB` | BOURSE |
-| ☐ | Heartbeats | sur vm-web : `sudo tcpdump -ni enp0s8 -A udp port 5001` | `HB|collector-finnhub|…|UP` toutes les 2 s | VM |
+| ☐ | Ticks visibles entre VMs | sur vm-web : `set -a; . /etc/marketpulse/network.conf; java -cp /opt/marketpulse/web.jar com.marketpulse.common.tools.MulticastProbe 10` | `reçus` augmente, `perdus=0` ; ou `sudo tcpdump -ni enp1s0 -A udp port 5000` montre `TICK|…|FINNHUB` | BOURSE |
+| ☐ | Heartbeats | sur vm-web : `sudo tcpdump -ni enp1s0 -A udp port 5001` | `HB|collector-finnhub|…|UP` toutes les 2 s | VM |
 
 ## Tâche 3 : Web Gateway + Chart.js
 
@@ -77,13 +77,16 @@ Commandes « poste » : à lancer depuis la racine du dépôt. Les commandes `ss
 | ☐ | Panne vm-compute | `./infra/scripts/test-panne-compute.sh` (poste) | API 503, ticks reçus en hausse, retour après redémarrage | BOURSE |
 | ☐ | Rapport SR | lire `docs/rapport/RAPPORT_SR.md` | partie rédigée, chiffres des VMs à ajouter | rédigé |
 
-## Tâche 8 : VMs, réseau host-only, multicast
+## Tâche 8 : VMs KVM/libvirt, réseau, multicast
 
 | ☐ | Vérification | Commande / action | Résultat attendu | Testé |
 |---|---|---|---|---|
-| ☐ | Création des VMs | `./infra/virtualbox/create-vms.sh <iso>` (hôte) | interface 10.10.0.1/24, 4 VMs ; relancer = « existe déjà » | VM |
-| ☐ | IPs fixes | sur chaque VM : `ip -4 addr show enp0s8` ; `ping -c1 10.10.0.11..14` | 10.10.0.11 à .14 ; ping OK entre toutes | VM |
+| ☐ | Fichiers cloud-init | `DRY_RUN=1 ./infra/kvm/create-vms.sh` | 4 seeds générés ; `cloud-init schema` et `netplan generate` valides | CONT. |
+| ☐ | Création des VMs | `sudo ./infra/kvm/create-vms.sh` (hôte) | réseau `marketpulse` actif (snooping 0), 4 VMs « joignables » ; relancer = « existe déjà » ; `sudo virsh list --all` | VM |
+| ☐ | Internet depuis les VMs (Docker sur l'hôte) | `ssh -p 22 mpadmin@10.10.0.11 curl -sI https://finnhub.io` | `HTTP/2 200` (sinon : règles DOCKER-USER du hook) | VM |
+| ☐ | IPs fixes | sur chaque VM : `ip -4 addr show enp1s0` ; `ping -c1 10.10.0.11..14` | 10.10.0.11 à .14 ; ping OK entre toutes | VM |
 | ☐ | Multicast entre VMs | `infra/scripts/test-multicast.sh recv` (compute, web) puis `send` (collect) | « TOTAL reçu : 20 » sur les deux | VM (script testé en local : 20/20) |
+| ☐ | Multicast durable | refaire le test 10 min plus tard | toujours 20/20 (`cat /sys/class/net/virbr-mp/bridge/multicast_snooping` = 0 sur l'hôte) | VM |
 
 ## Tâche 9 : utilisateurs, SSH durci, provision.sh
 

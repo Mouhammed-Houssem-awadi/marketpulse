@@ -5,8 +5,8 @@
 # Usage (sur la VM, depuis une copie du dossier infra/) :
 #   sudo ./infra/scripts/provision.sh <collect|compute|web|ops> [--no-ssh-hardening]
 #
-# Prérequis : Ubuntu installé, utilisateur d'admin (network.conf : MP_ADMIN_SSH_USER) avec sa clé SSH
-# déjà copiée (scripts/ssh-keys.sh), accès Internet par la carte NAT.
+# Prérequis : VM créée par infra/kvm/create-vms.sh (utilisateur d'admin MP_ADMIN_SSH_USER avec ta clé SSH,
+# IP fixe, accès Internet par le NAT libvirt).
 # =============================================================================
 set -euo pipefail
 . "$(dirname "$0")/lib/common.sh"
@@ -55,16 +55,21 @@ HOSTS
     ok "base installée ($VM_NAME, $MP_VM_IP)"
 }
 
-# ----------------------------------------------------------------------------- 2. réseau host-only
+# ----------------------------------------------------------------------------- 2. réseau (IP fixe)
 step_network() {
     log "== 2. IP fixe $MP_VM_IP sur $MP_MCAST_IFACE (netplan)"
-    ip link show "$MP_MCAST_IFACE" >/dev/null 2>&1 || die "interface $MP_MCAST_IFACE absente (carte host-only ?)"
-    # Si l'installeur a déjà configuré l'interface (50-cloud-init.yaml), on l'y retire : une seule définition
+    ip link show "$MP_MCAST_IFACE" >/dev/null 2>&1 || die "interface $MP_MCAST_IFACE absente (voir MP_MCAST_IFACE dans network.conf)"
+    export MP_VM_MAC; MP_VM_MAC="$(cat "/sys/class/net/$MP_MCAST_IFACE/address")"
+    # Le réseau est désormais géré par ce script : cloud-init ne doit plus le régénérer au démarrage
+    if [[ -d /etc/cloud/cloud.cfg.d ]]; then
+        echo 'network: {config: disabled}' > /etc/cloud/cloud.cfg.d/99-marketpulse-network.cfg
+    fi
+    # Une seule définition de l'interface : on la retire des autres fichiers (ex. 50-cloud-init.yaml)
     python3 - "$MP_MCAST_IFACE" <<'PY'
 import glob, os, sys, yaml
 iface = sys.argv[1]
 for f in glob.glob("/etc/netplan/*.yaml"):
-    if os.path.basename(f) == "60-marketpulse-hostonly.yaml":
+    if os.path.basename(f) == "60-marketpulse.yaml":
         continue
     with open(f) as fh:
         doc = yaml.safe_load(fh) or {}
@@ -75,9 +80,10 @@ for f in glob.glob("/etc/netplan/*.yaml"):
             yaml.safe_dump(doc, fh, default_flow_style=False)
         print(f"{iface} retiré de {f}")
 PY
-    render_to "$INFRA/netplan/60-marketpulse-hostonly.yaml" /etc/netplan/60-marketpulse-hostonly.yaml 600
+    rm -f /etc/netplan/60-marketpulse-hostonly.yaml   # ancien nom de ce fichier
+    render_to "$INFRA/netplan/60-marketpulse.yaml" /etc/netplan/60-marketpulse.yaml 600
     netplan generate && netplan apply
-    ok "réseau : $(ip -4 -o addr show dev "$MP_MCAST_IFACE" | awk '{print $4}')"
+    ok "réseau : $(ip -4 -o addr show dev "$MP_MCAST_IFACE" | awk '{print $4}'), passerelle $MP_GATEWAY_HOST"
 }
 
 # ----------------------------------------------------------------------------- 3. utilisateur et dossiers

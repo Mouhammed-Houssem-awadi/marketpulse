@@ -38,7 +38,7 @@ non persistant (une vieille alerte ne sert à rien). Queue (`orders.pending`) : 
 dans l'ordre, par un seul consommateur, persistant (un ordre n'est jamais perdu).
 
 **Pourquoi un port fixe et `java.rmi.server.hostname` ?** Sans port fixe, RMI exporte sur un port aléatoire (impossible
-à filtrer). Sans hostname, le stub peut annoncer l'IP de la carte NAT, injoignable depuis vm-web.
+à filtrer). Sans hostname, le stub peut annoncer `127.0.1.1` (le nom d'hôte dans /etc/hosts sous Ubuntu), injoignable depuis vm-web.
 
 **Où sont les secrets ?** Dans `/etc/marketpulse/*.env` (600, propriétaire du service), jamais dans Git (seulement des
 `*.env.example`). La clé Finnhub n'apparaît jamais dans les logs.

@@ -542,7 +542,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Réseau host-only : reçu",
+      "title": "Réseau des VMs : reçu",
       "description": "Le flux multicast arrive sur vm-compute et vm-web.",
       "datasource": {
         "type": "prometheus",
@@ -653,7 +653,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Réseau host-only : émis",
+      "title": "Réseau des VMs : émis",
       "description": "vm-collect émet le flux multicast une seule fois.",
       "datasource": {
         "type": "prometheus",

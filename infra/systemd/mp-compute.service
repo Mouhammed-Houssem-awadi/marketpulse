@@ -9,7 +9,7 @@ User=marketpulse
 Group=marketpulse
 EnvironmentFile=/etc/marketpulse/network.conf
 EnvironmentFile=/etc/marketpulse/compute.env
-# java.rmi.server.hostname : les stubs RMI annoncent l'IP host-only de vm-compute
+# java.rmi.server.hostname : les stubs RMI annoncent l'IP 10.10.0.12 et non 127.0.1.1 (nom d'hôte)
 ExecStart=/usr/bin/java -Xms64m -Xmx256m -Djava.net.preferIPv4Stack=true -Djava.rmi.server.hostname=${MP_COMPUTE_HOST} -jar /opt/marketpulse/compute.jar
 Restart=on-failure
 RestartSec=3

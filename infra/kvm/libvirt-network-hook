@@ -1,0 +1,22 @@
+#!/bin/sh
+# /etc/libvirt/hooks/network (installé par infra/kvm/create-vms.sh). Appelé par libvirt : $1 = réseau, $2 = opération.
+# À chaque démarrage du réseau MarketPulse :
+#  1. désactive le « multicast snooping » du pont : sans routeur IGMP sur ce réseau, le pont Linux finit
+#     par ne plus transmettre les groupes 239.1.1.x après expiration des abonnements (~4 min) ;
+#  2. Docker met la chaîne FORWARD en DROP : on autorise le trafic du pont dans DOCKER-USER,
+#     sinon les VMs n'ont plus Internet (et plus de trafic entre elles si br_netfilter est chargé).
+NET_NAME="__MP_LIBVIRT_NETWORK__"
+BRIDGE="__MP_LIBVIRT_BRIDGE__"
+[ "$1" = "$NET_NAME" ] || exit 0
+case "$2" in
+    started)
+        [ -w "/sys/class/net/$BRIDGE/bridge/multicast_snooping" ] && echo 0 > "/sys/class/net/$BRIDGE/bridge/multicast_snooping"
+        if command -v iptables >/dev/null 2>&1; then
+            iptables -N DOCKER-USER 2>/dev/null || true
+            iptables -C DOCKER-USER -i "$BRIDGE" -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -i "$BRIDGE" -j ACCEPT
+            iptables -C DOCKER-USER -o "$BRIDGE" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
+                || iptables -I DOCKER-USER -o "$BRIDGE" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        fi
+        ;;
+esac
+exit 0

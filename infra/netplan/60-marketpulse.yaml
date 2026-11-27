@@ -1,0 +1,22 @@
+# Netplan : configuration réseau fixe de la VM (rendue par create-vms.sh pour cloud-init, puis par provision.sh).
+# Une seule carte (réseau libvirt « marketpulse ») : IP fixe, passerelle et DNS = l'hôte (NAT libvirt),
+# et le multicast (224.0.0.0/4) explicitement sur cette carte.
+# La carte est reconnue par son adresse MAC puis nommée ${MP_MCAST_IFACE}, quel que soit son emplacement PCI.
+network:
+  version: 2
+  ethernets:
+    ${MP_MCAST_IFACE}:
+      match:
+        macaddress: "${MP_VM_MAC}"
+      set-name: ${MP_MCAST_IFACE}
+      dhcp4: false
+      dhcp6: false
+      addresses:
+        - ${MP_VM_IP}/${MP_LAN_PREFIX}
+      routes:
+        - to: default
+          via: ${MP_GATEWAY_HOST}
+        - to: 224.0.0.0/4
+          scope: link
+      nameservers:
+        addresses: [${MP_GATEWAY_HOST}]

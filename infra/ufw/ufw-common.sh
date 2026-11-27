@@ -24,7 +24,7 @@ ufw_base() {
     "${UFW[@]}" default deny incoming
     "${UFW[@]}" default allow outgoing
     "${UFW[@]}" logging low
-    # SSH durci, uniquement depuis le réseau host-only (poste d'admin = 10.10.0.1)
+    # SSH durci, uniquement depuis le réseau des VMs (poste d'admin = 10.10.0.1)
     "${UFW[@]}" allow proto tcp from "$MP_LAN_CIDR" to any port "$MP_SSH_PORT" comment 'SSH durci'
     # Transition : si sshd écoute encore sur 22 (durcissement pas encore fait), ne pas se bloquer
     if [[ "$MP_SSH_PORT" != 22 ]] && ss -tln 2>/dev/null | grep -qE '[:.]22\s'; then

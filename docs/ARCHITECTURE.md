@@ -1,9 +1,9 @@
 # MarketPulse : architecture
 
-## 1. Vue d'ensemble (4 VMs, réseau host-only 10.10.0.0/24)
+## 1. Vue d'ensemble (4 VMs KVM, réseau libvirt 10.10.0.0/24)
 
 ```
-                         Internet (carte NAT de chaque VM)
+            Internet (NAT libvirt par l'hôte 10.10.0.1, pont virbr-mp)
                                    │
                        wss://ws.finnhub.io (trades)
                                    │

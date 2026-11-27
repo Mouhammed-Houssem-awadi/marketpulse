@@ -62,8 +62,8 @@ Le collecteur numérote chaque trame (1, 2, 3…). Chaque abonné tient un `Sequ
 UDP ne garantit ni la livraison ni l'ordre : on ne corrige pas, on **mesure**. C'est le compromis voulu.
 
 ### 4.4 Réglages réseau
-TTL 1 (le flux ne quitte pas le réseau host-only), interface choisie explicitement (`MP_MCAST_IFACE=enp0s8`,
-sinon le flux partirait par la carte NAT), IPv4 forcé. Les adresses, ports et groupes ne sont que dans
+TTL 1 (le flux ne quitte pas le réseau des VMs), interface choisie explicitement (`MP_MCAST_IFACE=enp1s0`,
+sinon le système peut choisir une autre interface), IPv4 forcé. Les adresses, ports et groupes ne sont que dans
 `NetConfig` (lu depuis l'environnement).
 
 ## 5. Détection de pannes par heartbeat
@@ -92,7 +92,7 @@ Test : 9 écrivains et 8 lecteurs simultanés, 450 000 écritures, invariants v�
   performance par secteur (Tech vs IA), top hausses/baisses. `TradingService` : alertes et ordres simulés.
 - Registry sur 1099, objets exportés sur le **port fixe 1100** (`UnicastRemoteObject.exportObject(obj, 1100)`)
   pour pouvoir écrire une règle de pare-feu précise (sinon le port est aléatoire).
-  `java.rmi.server.hostname=10.10.0.12` pour que les stubs annoncent l'IP host-only.
+  `java.rmi.server.hostname=10.10.0.12` pour que les stubs annoncent la bonne IP (et non `127.0.1.1`).
 - Corrélation : deux actions ne tradent jamais au même instant. On rééchantillonne en intervalles de 5 s
   (dernier prix, report si vide), puis on corrèle les rendements. Résultat sur données de test :
   NVDA↔AMD 0,93, NVDA↔INTC 0,72.

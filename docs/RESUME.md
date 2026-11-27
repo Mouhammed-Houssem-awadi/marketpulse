@@ -18,7 +18,7 @@
 - Validé aussi en processus séparés avec un vrai ActiveMQ et un vrai PostgreSQL (Docker).
 
 **Partie B (infra/) : complète, validée statiquement et en conteneur, PAS encore exécutée sur de vraies VMs.**
-- `env/network.conf` (plan d'adressage unique), `*.env.example`, création des VMs (VBoxManage), netplan, test multicast.
+- `env/network.conf` (plan d'adressage unique), `*.env.example`, création automatique des 4 VMs KVM/libvirt (image cloud + cloud-init, `DRY_RUN=1` validé), netplan, test multicast.
 - `provision.sh` (VM de zéro, idempotent), `deploy.sh`, unités systemd, ActiveMQ, PostgreSQL.
 - SSH durci (2222, clés, AllowUsers), UFW par VM, Nginx HTTPS (autorité locale + certificat, 301, WebSocket, /grafana),
   Fail2ban (sshd + nginx-http-auth), Rsyslog central, logrotate, sauvegarde/restauration (rrsync), cron,
@@ -31,7 +31,7 @@ PROBLEMES, CHECKLIST_TEST.
 
 ## Ce qui reste faible
 
-1. **Rien n'a tourné sur de vraies VMs** : provision.sh, UFW, systemd réel, multicast host-only, Fail2ban qui bannit,
+1. **Rien n'a tourné sur de vraies VMs** : provision.sh, UFW, systemd réel, multicast sur le pont libvirt, Fail2ban qui bannit,
    Grafana derrière Nginx, envoi d'email. Tout est écrit avec soin et validé par morceaux, mais c'est le principal risque.
 2. Finnhub réel : clé validée le 27/11/2026 à 21h51 (connexion + abonnement aux 9 symboles, 2 vrais trades reçus et publiés en multicast en 1 min, hors séance). Le débit en pleine séance reste à observer.
 3. Corrélations : pertinentes seulement après quelques minutes de séance (fenêtre de 10 min en intervalles de 5 s).

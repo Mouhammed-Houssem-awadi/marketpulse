@@ -54,6 +54,21 @@ mp_scp() {
     scp -P "$MP_SSH_PORT" -o ConnectTimeout=5 "${files[@]}" "${MP_ADMIN_SSH_USER}@$(vm_ip "$vm"):$dest"
 }
 
+# Ajoute (une seule fois) dans ~/.ssh/config des alias vm-<rôle> ET les IPs, avec le port durci et la clé.
+write_ssh_config() {
+    local key="$1" cfg="$HOME/.ssh/config" vm
+    grep -q "# marketpulse" "$cfg" 2>/dev/null && return 0
+    mkdir -p "$HOME/.ssh"
+    {
+        echo "# marketpulse"
+        for vm in collect compute web ops; do
+            printf 'Host vm-%s %s\n    HostName %s\n    Port %s\n    User %s\n    IdentityFile %s\n    IdentitiesOnly yes\n' \
+                "$vm" "$(vm_ip "$vm")" "$(vm_ip "$vm")" "$MP_SSH_PORT" "$MP_ADMIN_SSH_USER" "$key"
+        done
+    } >> "$cfg"
+    chmod 600 "$cfg"
+}
+
 # Génère un fichier de config depuis un modèle en ne remplaçant QUE les variables MP_* (les $host de nginx restent).
 render() {
     local src="$1" dst="$2"

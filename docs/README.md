@@ -12,9 +12,9 @@ Documents liés : [ARCHITECTURE.md](ARCHITECTURE.md) · [DEMO.md](DEMO.md) · [C
 
 | Élément | Où / comment | Gratuit |
 |---|---|---|
-| PC hôte, 8 Go de RAM conseillés (4 VMs = 5 Go) | sinon fusionner vm-web et vm-ops (section 9) | - |
-| VirtualBox 7.x | https://www.virtualbox.org | oui |
-| ISO Ubuntu Server 24.04 LTS | https://ubuntu.com/download/server | oui |
+| PC hôte **Linux** avec KVM (`ls /dev/kvm`), 8 Go de RAM conseillés (4 VMs = 5 Go), ~10 Go de disque libre | sinon fusionner vm-web et vm-ops (section 9) | - |
+| KVM/libvirt | `sudo apt install qemu-system-x86 qemu-utils libvirt-daemon-system virtinst genisoimage` | oui |
+| Image cloud Ubuntu 24.04 (~600 Mo) | téléchargée et vérifiée automatiquement par `create-vms.sh` | oui |
 | JDK 17 + Maven sur le poste d'admin | `sudo apt install openjdk-17-jdk maven` | oui |
 | Clé API Finnhub | https://finnhub.io/register (email, sans carte) | oui |
 | Compte Gmail + mot de passe d'application | https://myaccount.google.com/apppasswords (validation en 2 étapes requise) | oui |
@@ -22,7 +22,7 @@ Documents liés : [ARCHITECTURE.md](ARCHITECTURE.md) · [DEMO.md](DEMO.md) · [C
 Le plan d'adressage, les ports et les groupes multicast sont **uniquement** dans `infra/env/network.conf`
 (côté infra) et `app/common/.../NetConfig.java` (côté Java, mêmes noms de variables). Pour changer une IP, on modifie `network.conf`.
 
-| VM | IP host-only | RAM | Rôle |
+| VM | IP (réseau libvirt `marketpulse`) | RAM | Rôle |
 |---|---|---|---|
 | vm-collect | 10.10.0.11 | 1 Go | collecteur Finnhub, heartbeats |
 | vm-compute | 10.10.0.12 | 1,5 Go | RMI (calcul, trading), ActiveMQ, PostgreSQL, sauvegardes, rapport |
@@ -52,28 +52,36 @@ java -jar collector/target/collector.jar --source=fake --rate=50 &
 
 ---
 
-## 2. Créer le réseau host-only et les 4 VMs (tâche 8)
+## 2. Créer le réseau et les 4 VMs KVM (tâche 8)
+
+Une seule fois, installer KVM/libvirt sur le PC :
 
 ```bash
-cd marketpulse/infra
-./virtualbox/create-vms.sh ~/Téléchargements/ubuntu-24.04-live-server-amd64.iso
+sudo apt install qemu-system-x86 qemu-utils libvirt-daemon-system virtinst genisoimage
 ```
 
-Le script (idempotent) crée l'interface host-only `10.10.0.1/24` (sans DHCP) et les 4 VMs :
-carte 1 = **NAT** (Internet : apt, Finnhub), carte 2 = **host-only** en mode promiscuité « allow-all » (multicast).
-Sous Linux, si VirtualBox refuse la plage : ajouter `* 10.10.0.0/24` dans `/etc/vbox/networks.conf`.
+Puis, depuis la racine du dépôt :
 
-Installer Ubuntu Server dans **chaque** VM (console VirtualBox) :
+```bash
+DRY_RUN=1 ./infra/kvm/create-vms.sh     # facultatif : montre ce qui sera fait, sans rien créer
+sudo ./infra/kvm/create-vms.sh           # ≈ 3 min : réseau, image cloud, 4 VMs, attente de SSH
+sudo virsh list --all                    # vm-collect, vm-compute, vm-web, vm-ops : « en cours d'exécution »
+```
 
-1. langue, clavier ; type d'installation « Ubuntu Server (minimized) » possible ;
-2. réseau : `enp0s3` en DHCP ; `enp0s8` en **IPv4 manuelle** : sous-réseau `10.10.0.0/24`, adresse de la VM
-   (ex. `10.10.0.12`), **sans passerelle ni DNS** ;
-3. nom de la machine : `vm-collect`, `vm-compute`, `vm-web` ou `vm-ops` ;
-4. utilisateur : `mpadmin` (nom fixé par `MP_ADMIN_SSH_USER`) avec un mot de passe ;
-5. cocher **Install OpenSSH server** ; aucun snap ;
-6. redémarrer, puis éjecter l'ISO.
+Le script (idempotent) :
+1. crée la clé `~/.ssh/marketpulse_ed25519` (si absente) et les alias `vm-*` dans `~/.ssh/config` (port 2222, pour après le durcissement) ;
+2. crée le réseau libvirt **`marketpulse`** : `10.10.0.0/24`, NAT vers Internet, pont `virbr-mp`, ton PC en `10.10.0.1`, sans DHCP ;
+3. installe le hook `/etc/libvirt/hooks/network`, qui désactive le *multicast snooping* du pont (sinon le multicast
+   s'arrête au bout de quelques minutes) et autorise le pont dans la chaîne `DOCKER-USER` (sinon Docker coupe Internet aux VMs) ;
+4. télécharge et vérifie l'image cloud Ubuntu 24.04, puis crée 4 disques *overlay* de 12 Go (seules les différences occupent de la place) ;
+5. démarre chaque VM avec cloud-init : nom d'hôte, IP fixe sur `enp1s0`, utilisateur **`mpadmin`** avec ta clé SSH, sudo.
+   **Aucune installation manuelle d'Ubuntu.**
 
-Vérifier le multicast entre VMs (avant le pare-feu) :
+Console de secours (si SSH ou le pare-feu te bloque) : recréer avec un mot de passe de console,
+`sudo MP_CONSOLE_PASSWORD='...' ./infra/kvm/create-vms.sh` (VMs neuves seulement), puis `sudo virsh console vm-web` (sortie : `Ctrl+]`).
+Tout supprimer pour repartir de zéro : `sudo ./infra/kvm/destroy-vms.sh` (ajouter `--all` pour le réseau et l'image).
+
+Vérifier le multicast entre VMs (avant le pare-feu), après avoir copié `infra/` (section 4) :
 
 ```bash
 # sur vm-compute et vm-web :
@@ -84,14 +92,15 @@ Vérifier le multicast entre VMs (avant le pare-feu) :
 
 ---
 
-## 3. Clés SSH (tâche 9, depuis le poste d'admin)
+## 3. Clés SSH (tâche 9)
+
+Rien à faire : la clé `~/.ssh/marketpulse_ed25519` a été injectée par cloud-init. Test :
 
 ```bash
-cd marketpulse/infra
-./scripts/ssh-keys.sh 22      # crée ~/.ssh/marketpulse_ed25519 et la copie sur les 4 VMs (mot de passe demandé)
+ssh -p 22 -i ~/.ssh/marketpulse_ed25519 mpadmin@10.10.0.12 hostname      # vm-compute
 ```
 
-Le script ajoute aussi des alias dans `~/.ssh/config` (`ssh vm-web`…) pointant sur le futur port **2222**.
+(`infra/scripts/ssh-keys.sh` ne sert que pour une VM installée à la main.)
 
 ---
 
@@ -100,8 +109,9 @@ Le script ajoute aussi des alias dans `~/.ssh/config` (`ssh vm-web`…) pointant
 Pour chaque VM (exemple vm-compute), **avant le durcissement** (port 22) :
 
 ```bash
-scp -P 22 -r ../infra mpadmin@10.10.0.12:~/
-ssh -p 22 mpadmin@10.10.0.12
+K=~/.ssh/marketpulse_ed25519
+scp -P 22 -i $K -r infra mpadmin@10.10.0.12:~/
+ssh -p 22 -i $K mpadmin@10.10.0.12
 sudo install -d -m 750 /etc/marketpulse
 ```
 
@@ -135,7 +145,7 @@ sudo ./scripts/provision.sh ops        # resp. compute, web, collect
 `provision.sh` est idempotent (on peut le relancer). Il fait :
 
 1. paquets de base, fuseau Africa/Tunis, nom d'hôte, `/etc/hosts` ;
-2. IP fixe sur `enp0s8` + route multicast (netplan) ;
+2. IP fixe sur `enp1s0` (passerelle et DNS = 10.10.0.1) + route multicast (netplan) ; cloud-init ne gère plus le réseau ensuite ;
 3. utilisateur de service `marketpulse` (sans shell), `/opt/marketpulse`, `/etc/marketpulse` ;
 4. rôle : Java 17, PostgreSQL + ActiveMQ + email (compute), Nginx + certificat (web), Prometheus + Grafana (ops), unités systemd ;
 5. Rsyslog (client ou serveur), logrotate, cron ;
@@ -210,8 +220,10 @@ puis ajouter à la main celles de `rules-ops.sh`, car chaque script repart de z�
 | Symptôme | Piste |
 |---|---|
 | Aucune courbe ne bouge | heures de bourse ? `journalctl -u mp-collector-finnhub` (401 = clé invalide) ; badge « Finnhub : déconnecté » |
-| Collecteur « HORS LIGNE » alors qu'il tourne | multicast bloqué : `MP_MCAST_IFACE=enp0s8` ? règle UFW 5001 sur vm-web ? `test-multicast.sh` |
+| Collecteur « HORS LIGNE » alors qu'il tourne | multicast bloqué : `MP_MCAST_IFACE=enp1s0` ? règle UFW 5001 sur vm-web ? sur l'hôte `cat /sys/class/net/virbr-mp/bridge/multicast_snooping` doit valoir 0 (`sudo /etc/libvirt/hooks/network marketpulse started`) ; `test-multicast.sh` |
 | « Calcul : indisponible » | `systemctl status mp-compute activemq postgresql` ; règle UFW 1099/1100 depuis 10.10.0.13 ; `java.rmi.server.hostname` |
 | Alerte jamais reçue | mot de passe JMS identique dans compute.env et web.env ; `journalctl -u activemq` |
-| Bloqué dehors en SSH | console VirtualBox → `sudo ufw disable` / `sudo fail2ban-client unban --all` |
+| Bloqué dehors en SSH | `sudo virsh console vm-<rôle>` (si `MP_CONSOLE_PASSWORD` a été donné) → `sudo ufw disable` / `sudo fail2ban-client unban --all` |
+| Les VMs n'ont pas Internet | Docker sur l'hôte : `sudo iptables -S DOCKER-USER` doit contenir `-i virbr-mp -j ACCEPT` (relancer le hook ci-dessus) ; `sudo virsh net-list` : `marketpulse` actif |
+| Une VM n'a pas d'IP | `sudo virsh console vm-<rôle>` puis `ip a` ; seed cloud-init : `sudo virsh domblklist vm-<rôle>` |
 | Grafana 502 via /grafana | `systemctl status grafana-server` sur vm-ops ; règle UFW 3000 depuis 10.10.0.13 |

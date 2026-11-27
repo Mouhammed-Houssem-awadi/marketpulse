@@ -14,7 +14,7 @@ Aucun test n'est resté en échec : tout ce qui a échoué a été corrigé en m
 
 ## Non testable dans cet environnement (à faire sur les VMs)
 
-Tout ce qui dépend de VirtualBox, d'un vrai systemd en PID 1, d'UFW/iptables, du réseau host-only, de la clé Finnhub,
+Tout ce qui dépend de KVM/libvirt (installation avec `sudo`), d'un vrai systemd en PID 1, d'UFW/iptables, du réseau des VMs, de la clé Finnhub,
 des heures de bourse ou d'un compte Gmail : voir les lignes **VM** et **BOURSE** de `CHECKLIST_TEST.md`.
 Point de vigilance non vérifié : le profil AppArmor de rsyslogd sous Ubuntu 24.04 (provision.sh ajoute une règle locale
 pour `/var/log/remote`, au cas où le profil serait actif).

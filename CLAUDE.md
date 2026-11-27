@@ -7,7 +7,7 @@ Contexte projet à lire avant toute action. Les tâches à faire sont dans `todo
 **MarketPulse** est une plateforme répartie de suivi en temps réel de 9 actions Tech et IA.
 Les prix sont collectés auprès de Finnhub, diffusés en **UDP Multicast**, analysés par des serveurs **Java RMI**,
 les alertes passent par **JMS (ActiveMQ)**, et tout est affiché dans un **dashboard admin sécurisé** (HTTPS).
-L'infrastructure tourne sur **4 VMs Linux** (VirtualBox, Ubuntu Server 24.04).
+L'infrastructure tourne sur **4 VMs Linux** (KVM/libvirt, Ubuntu Server 24.04).
 
 C'est un projet scolaire de 2 personnes qui couvre deux matières :
 
@@ -51,8 +51,8 @@ Les tests du collecteur et la soutenance doivent avoir lieu pendant les heures d
 | Messagerie | Apache ActiveMQ Classic (JMS) |
 | Base de données | PostgreSQL (ticks, alertes, ordres simulés) |
 | Dashboard | Javalin + Chart.js |
-| Virtualisation | VirtualBox + Ubuntu Server 24.04, 4 VMs de 1 à 1,5 Go de RAM |
-| Réseau | host-only 10.10.0.0/24 (le multicast y passe, contrairement au NAT) |
+| Virtualisation | KVM/libvirt + image cloud Ubuntu Server 24.04 (cloud-init), 4 VMs de 1 à 1,5 Go de RAM |
+| Réseau | réseau libvirt NAT « marketpulse » 10.10.0.0/24, IP fixes, pont virbr-mp (multicast entre VMs, snooping IGMP désactivé) |
 | Infra et sécurité | Nginx, UFW, Fail2ban, OpenSSH, OpenSSL (certificat auto-signé) |
 | Supervision | Prometheus, node_exporter, Grafana OSS, Rsyslog |
 | Sauvegarde et rapports | cron, rsync, pg_dump, logrotate, mailutils (relais SMTP Gmail, mot de passe d'application) |

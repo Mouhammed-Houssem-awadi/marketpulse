@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tâche 8 : vérifie que le multicast passe entre les VMs (réseau host-only, pas NAT).
+# Tâche 8 : vérifie que le multicast passe entre les VMs (pont libvirt virbr-mp).
 #   sur vm-compute et vm-web :  ./test-multicast.sh recv     (attend 20 s)
 #   sur vm-collect          :  ./test-multicast.sh send     (envoie 20 trames)
 # Groupe/port/interface lus dans network.conf ; surcharge possible : GROUP=239.1.1.250 PORT=5999 ./test-multicast.sh ...
